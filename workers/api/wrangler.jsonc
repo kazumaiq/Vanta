@@ -98,7 +98,7 @@
         {
           "binding": "DB",
           "database_name": "vanta-db-production",
-          "database_id": "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID",
+          "database_id": "26e162ca-ee8d-4e87-93f8-c4a9de185ddb",
           "migrations_dir": "../../database/migrations",
         },
       ],
