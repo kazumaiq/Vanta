@@ -50,7 +50,7 @@ export default function RemoteDesktopPage() {
 
   const [stage, setStage] = useState<Stage>("idle");
   const [statusMessage, setStatusMessage] = useState<string>("");
-  const [quality, setQuality] = useState<"auto" | "high" | "balanced" | "low">("high");
+  const [quality, setQuality] = useState<"auto" | "high" | "balanced" | "low">("auto");
   const [showStats, setShowStats] = useState(false);
   const [immersive, setImmersive] = useState(false);
   const [touchMode, setTouchMode] = useState<"trackpad" | "direct">("trackpad");

@@ -17,9 +17,9 @@ public sealed class DesktopCapturer
         if (srcW <= 0 || srcH <= 0) return (0, 0, Array.Empty<byte>());
 
         double scale = Math.Min(1.0, Math.Min((double)maxWidth / srcW, (double)maxHeight / srcH));
-        // VP8 prefers even dimensions.
-        int dstW = Math.Max(2, ((int)(srcW * scale)) & ~1);
-        int dstH = Math.Max(2, ((int)(srcH * scale)) & ~1);
+        // Align to 16-pixel macroblock boundaries for clean VP8/I420 encoding.
+        int dstW = Math.Max(16, ((int)(srcW * scale)) & ~15);
+        int dstH = Math.Max(16, ((int)(srcH * scale)) & ~15);
 
         using var srcBmp = new Bitmap(srcW, srcH, PixelFormat.Format24bppRgb);
         using (var g = Graphics.FromImage(srcBmp))

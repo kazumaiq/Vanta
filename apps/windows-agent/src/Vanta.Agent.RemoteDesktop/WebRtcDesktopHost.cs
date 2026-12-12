@@ -132,53 +132,78 @@ public sealed class WebRtcDesktopHost(SessionManager sessions) : IRtcSignalHandl
 
     private async Task RunCaptureLoopAsync(string sessionId, PeerSession state, CancellationToken ct)
     {
-        using var encoder = new VpxVideoEncoder();
+        VpxVideoEncoder? encoder = null;
+        int encW = 0;
+        int encH = 0;
         var sw = Stopwatch.StartNew();
+        var keyframeSw = Stopwatch.StartNew();
         long frameCount = 0;
 
-        while (!ct.IsCancellationRequested && _peers.ContainsKey(sessionId))
+        try
         {
-            var (maxW, maxH, targetFps) = state.QualityPreset switch
+            while (!ct.IsCancellationRequested && _peers.ContainsKey(sessionId))
             {
-                "high" => (1920, 1080, 30),
-                "balanced" => (1280, 720, 20),
-                "low" => (960, 540, 12),
-                _ => (1280, 720, 20),
-            };
-
-            var t0 = Stopwatch.GetTimestamp();
-            var (w, h, bgr) = _capturer.CapturePrimaryScreen(maxW, maxH);
-            if (w > 0 && h > 0 && bgr.Length > 0)
-            {
-                var encoded = encoder.EncodeVideo(w, h, bgr, VideoPixelFormatsEnum.Bgr, VideoCodecsEnum.VP8);
-                if (encoded is { Length: > 0 })
+                var (maxW, maxH, targetFps) = state.QualityPreset switch
                 {
-                    uint durationRtp = (uint)(90000 / Math.Max(1, targetFps));
-                    state.Peer.SendVideo(durationRtp, encoded);
-                    frameCount++;
+                    "high" => (1600, 896, 24),
+                    "balanced" => (1280, 720, 18),
+                    "low" => (896, 512, 12),
+                    _ => (1280, 720, 20),
+                };
+
+                var t0 = Stopwatch.GetTimestamp();
+                var (w, h, bgr) = _capturer.CapturePrimaryScreen(maxW, maxH);
+                if (w > 0 && h > 0 && bgr.Length > 0)
+                {
+                    if (encoder is null || w != encW || h != encH)
+                    {
+                        encoder?.Dispose();
+                        encoder = new VpxVideoEncoder();
+                        encW = w;
+                        encH = h;
+                        encoder.ForceKeyFrame();
+                        keyframeSw.Restart();
+                    }
+                    else if (keyframeSw.ElapsedMilliseconds >= 3000)
+                    {
+                        encoder.ForceKeyFrame();
+                        keyframeSw.Restart();
+                    }
+
+                    var encoded = encoder.EncodeVideo(w, h, bgr, VideoPixelFormatsEnum.Bgr, VideoCodecsEnum.VP8);
+                    if (encoded is { Length: > 0 })
+                    {
+                        uint durationRtp = (uint)(90000 / Math.Max(1, targetFps));
+                        state.Peer.SendVideo(durationRtp, encoded);
+                        frameCount++;
+                    }
                 }
-            }
 
-            var elapsedMs = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
-            if (sw.ElapsedMilliseconds >= 2000 && state.DataChannel?.readyState == RTCDataChannelState.open)
-            {
-                var fps = Math.Round(frameCount / Math.Max(0.1, sw.Elapsed.TotalSeconds), 1);
-                var msg = JsonSerializer.Serialize(new
+                var elapsedMs = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+                if (sw.ElapsedMilliseconds >= 2000 && state.DataChannel?.readyState == RTCDataChannelState.open)
                 {
-                    t = "stats",
-                    fps,
-                    encodeMs = Math.Round(elapsedMs, 1),
-                    bitrateKbps = 0,
-                    width = w,
-                    height = h,
-                });
-                state.DataChannel.send(msg);
-                frameCount = 0;
-                sw.Restart();
-            }
+                    var fps = Math.Round(frameCount / Math.Max(0.1, sw.Elapsed.TotalSeconds), 1);
+                    var msg = JsonSerializer.Serialize(new
+                    {
+                        t = "stats",
+                        fps,
+                        encodeMs = Math.Round(elapsedMs, 1),
+                        bitrateKbps = 0,
+                        width = w,
+                        height = h,
+                    });
+                    state.DataChannel.send(msg);
+                    frameCount = 0;
+                    sw.Restart();
+                }
 
-            int delayMs = Math.Max(5, (1000 / targetFps) - (int)elapsedMs);
-            try { await Task.Delay(delayMs, ct); } catch (OperationCanceledException) { break; }
+                int delayMs = Math.Max(5, (1000 / targetFps) - (int)elapsedMs);
+                try { await Task.Delay(delayMs, ct); } catch (OperationCanceledException) { break; }
+            }
+        }
+        finally
+        {
+            encoder?.Dispose();
         }
     }
 
