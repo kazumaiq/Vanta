@@ -13,6 +13,7 @@ import {
   PhoneOff,
   Play,
   ShieldAlert,
+  SlidersHorizontal,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -53,6 +54,8 @@ export default function RemoteDesktopPage() {
   const [quality, setQuality] = useState<"auto" | "high" | "balanced" | "low">("auto");
   const [showStats, setShowStats] = useState(false);
   const [immersive, setImmersive] = useState(false);
+  const [hudOpen, setHudOpen] = useState(false);
+  const [fitMode, setFitMode] = useState<"contain" | "cover">("contain");
   const [touchMode, setTouchMode] = useState<"trackpad" | "direct">("trackpad");
   const [rightClickMode, setRightClickMode] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -149,6 +152,7 @@ export default function RemoteDesktopPage() {
   const toggleFullscreen = async () => {
     const next = !immersive;
     setImmersive(next);
+    if (next) setHudOpen(false);
     try {
       if (next && containerRef.current?.requestFullscreen) {
         await containerRef.current.requestFullscreen();
@@ -563,13 +567,35 @@ export default function RemoteDesktopPage() {
       ref={containerRef}
       className={
         immersive
-          ? "fixed inset-0 z-50 bg-black flex flex-col safe-top safe-bottom overscroll-none"
+          ? "fixed inset-0 z-50 bg-black overflow-hidden overscroll-none"
           : "overflow-hidden rounded-xl border border-[#222229] bg-[#060608] overscroll-none"
       }
     >
-      {/* Top bar inside fullscreen */}
-      {immersive && (
-        <div className="h-12 px-3 bg-[#0c0c12]/95 border-b border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+      {/* Floating compact HUD toggle in fullscreen (video gets 100% height & width!) */}
+      {immersive && !hudOpen && (
+        <div className="absolute top-2 right-2 z-30 flex items-center gap-1.5 safe-top">
+          <button
+            type="button"
+            onClick={() => setHudOpen(true)}
+            className="h-8 px-2.5 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-xs font-medium text-[#f4f4f6] inline-flex items-center gap-1.5"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 text-violet-300" />
+            <span>{ru ? "Панель" : "Menu"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            aria-label="Exit fullscreen"
+            className="h-8 w-8 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-[#f4f4f6] inline-flex items-center justify-center"
+          >
+            <Minimize2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Floating top overlay bar inside fullscreen when HUD is open */}
+      {immersive && hudOpen && (
+        <div className="absolute top-0 inset-x-0 z-30 h-11 px-3 bg-[#0a0a10]/88 backdrop-blur-md border-b border-white/[0.1] flex items-center justify-between gap-2 safe-top">
           <div className="flex items-center gap-2 min-w-0">
             <span className="h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
             <span className="text-xs font-semibold truncate">{device?.name ?? "VANTA"}</span>
@@ -577,7 +603,14 @@ export default function RemoteDesktopPage() {
               <span className="font-mono text-[11px] text-[#a1a1aa]">{stats.rttMs}ms</span>
             )}
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setFitMode((f) => (f === "contain" ? "cover" : "contain"))}
+            >
+              {fitMode === "contain" ? (ru ? "Заполнить" : "Fill") : ru ? "Вписать" : "Fit"}
+            </Button>
             <Button
               variant="ghost"
               size="sm"
@@ -586,7 +619,7 @@ export default function RemoteDesktopPage() {
             >
               <ZoomOut className="h-3.5 w-3.5" />
             </Button>
-            <span className="font-mono text-[11px] text-[#a1a1aa] w-8 text-center">{zoom}x</span>
+            <span className="font-mono text-[11px] text-[#a1a1aa] w-7 text-center">{zoom}x</span>
             <Button
               variant="ghost"
               size="sm"
@@ -594,6 +627,9 @@ export default function RemoteDesktopPage() {
               aria-label="Zoom in"
             >
               <ZoomIn className="h-3.5 w-3.5" />
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setHudOpen(false)}>
+              {ru ? "Скрыть" : "Hide"}
             </Button>
             <Button variant="secondary" size="sm" onClick={toggleFullscreen}>
               <Minimize2 className="h-3.5 w-3.5" />
@@ -614,13 +650,13 @@ export default function RemoteDesktopPage() {
         </div>
       )}
 
-      {/* Video canvas + gestures */}
+      {/* Video canvas + gestures (full 100% height & width in immersive mode!) */}
       <div
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         className={`relative bg-[#050507] w-full flex items-center justify-center select-none touch-none overflow-hidden ${
-          immersive ? "flex-1 min-h-0" : "aspect-video"
+          immersive ? "h-full" : "aspect-video"
         }`}
       >
         <div
@@ -640,7 +676,7 @@ export default function RemoteDesktopPage() {
             onPointerDown={handleMouseDown}
             onPointerUp={handleMouseUp}
             onWheel={handleWheel}
-            className={`w-full h-full object-contain ${stage === "connected" ? "block" : "hidden"}`}
+            className={`w-full h-full ${fitMode === "cover" && immersive ? "object-cover" : "object-contain"} ${stage === "connected" ? "block" : "hidden"}`}
           />
 
           {/* Crisp Windows-style SVG cursor for mobile touch control */}
@@ -716,8 +752,15 @@ export default function RemoteDesktopPage() {
         )}
       </div>
 
-      {/* Quick Control Bar */}
-      <div className="border-t border-white/[0.07] bg-[#0e0e13] px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto shrink-0">
+      {/* Quick Control Bar (hidden in fullscreen until HUD toggled open) */}
+      {(!immersive || hudOpen) && (
+        <div
+          className={
+            immersive
+              ? "absolute bottom-0 inset-x-0 z-30 border-t border-white/[0.1] bg-[#0a0a10]/88 backdrop-blur-md px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto safe-bottom"
+              : "border-t border-white/[0.07] bg-[#0e0e13] px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto shrink-0"
+          }
+        >
         <Button
           variant={touchMode === "trackpad" ? "primary" : "secondary"}
           size="sm"
@@ -809,6 +852,7 @@ export default function RemoteDesktopPage() {
           Esc
         </Button>
       </div>
+      )}
 
       {showMobileKeyboard && (
         <form
@@ -818,7 +862,11 @@ export default function RemoteDesktopPage() {
             sendInput({ t: "txt", s: mobileText });
             setMobileText("");
           }}
-          className="border-t border-white/[0.07] bg-[#0b0b10] p-2.5 flex gap-2 shrink-0"
+          className={
+            immersive
+              ? "absolute bottom-12 inset-x-0 z-30 border-t border-white/[0.1] bg-[#0b0b10]/95 backdrop-blur-md p-2.5 flex gap-2"
+              : "border-t border-white/[0.07] bg-[#0b0b10] p-2.5 flex gap-2 shrink-0"
+          }
         >
           <input
             type="text"
