@@ -64,6 +64,7 @@ export default function RemoteDesktopPage() {
   const [cursorPos, setCursorPos] = useState({ x: 0.5, y: 0.5 });
   const [cursorPressed, setCursorPressed] = useState(false);
   const [isHoldDragging, setIsHoldDragging] = useState(false);
+  const [videoBox, setVideoBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   const [stats, setStats] = useState<RtcTelemetry>({
     rttMs: null,
     iceSetupMs: null,
@@ -353,8 +354,72 @@ export default function RemoteDesktopPage() {
     }
   };
 
+  // Compute the exact rendered video content rectangle (excluding black letterbox bars)
+  const getRenderedVideoBox = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return null;
+    const rect = video.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const vw = video.videoWidth || 16;
+    const vh = video.videoHeight || 9;
+    const videoAspect = vw / vh;
+    const boxAspect = rect.width / rect.height;
+    const isCover = fitMode === "cover" && immersive;
+
+    let width = rect.width;
+    let height = rect.height;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    if (isCover ? boxAspect > videoAspect : boxAspect < videoAspect) {
+      width = rect.width;
+      height = rect.width / videoAspect;
+      offsetY = (rect.height - height) / 2;
+    } else {
+      height = rect.height;
+      width = rect.height * videoAspect;
+      offsetX = (rect.width - width) / 2;
+    }
+
+    return {
+      rectLeft: rect.left + offsetX,
+      rectTop: rect.top + offsetY,
+      left: offsetX,
+      top: offsetY,
+      width,
+      height,
+    };
+  }, [fitMode, immersive]);
+
+  const syncVideoBox = useCallback(() => {
+    const box = getRenderedVideoBox();
+    if (box) {
+      setVideoBox({ left: box.left, top: box.top, width: box.width, height: box.height });
+    }
+  }, [getRenderedVideoBox]);
+
+  useEffect(() => {
+    syncVideoBox();
+    const onResize = () => {
+      syncVideoBox();
+      setTimeout(syncVideoBox, 120);
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+    };
+  }, [syncVideoBox, immersive, fitMode, stage]);
+
   // --- Desktop mouse events (ignored for touch so native touch handler drives mobile gestures) ---
   const normMouse = (clientX: number, clientY: number, el: HTMLElement) => {
+    const box = getRenderedVideoBox();
+    if (box && box.width > 0 && box.height > 0) {
+      const x = Math.max(0, Math.min(1, (clientX - box.rectLeft) / box.width));
+      const y = Math.max(0, Math.min(1, (clientY - box.rectTop) / box.height));
+      return { x, y };
+    }
     const rect = el.getBoundingClientRect();
     const x = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
     const y = Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)));
@@ -483,12 +548,12 @@ export default function RemoteDesktopPage() {
       return;
     }
 
-    // Trackpad pointer movement with natural speed-based acceleration
-    const rect = videoRef.current?.getBoundingClientRect();
-    const w = Math.max(240, rect?.width ?? 360);
-    const h = Math.max(180, rect?.height ?? 240);
+    // Trackpad pointer movement scaled strictly to the actual rendered video size
+    const box = getRenderedVideoBox();
+    const w = Math.max(200, box?.width ?? 360);
+    const h = Math.max(120, box?.height ?? 200);
     const speed = Math.hypot(dx, dy);
-    const accel = speed > 14 ? 2.1 : speed > 6 ? 1.5 : 1.05;
+    const accel = speed > 14 ? 2.0 : speed > 6 ? 1.45 : 1.0;
     const nx = Math.max(0, Math.min(1, cursorRef.current.x + (dx * accel) / w));
     const ny = Math.max(0, Math.min(1, cursorRef.current.y + (dy * accel) / h));
     cursorRef.current = { x: nx, y: ny };
@@ -671,6 +736,8 @@ export default function RemoteDesktopPage() {
             autoPlay
             playsInline
             muted
+            onLoadedMetadata={syncVideoBox}
+            onResize={syncVideoBox}
             onContextMenu={(e) => e.preventDefault()}
             onPointerMove={handleMouseMove}
             onPointerDown={handleMouseDown}
@@ -679,13 +746,13 @@ export default function RemoteDesktopPage() {
             className={`w-full h-full ${fitMode === "cover" && immersive ? "object-cover" : "object-contain"} ${stage === "connected" ? "block" : "hidden"}`}
           />
 
-          {/* Crisp Windows-style SVG cursor for mobile touch control */}
+          {/* Crisp Windows-style SVG cursor mapped 1:1 to the actual rendered video rect */}
           {stage === "connected" && (
             <div
               className="pointer-events-none md:hidden absolute z-20 transition-transform duration-75"
               style={{
-                left: `${cursorPos.x * 100}%`,
-                top: `${cursorPos.y * 100}%`,
+                left: videoBox ? `${videoBox.left + cursorPos.x * videoBox.width}px` : `${cursorPos.x * 100}%`,
+                top: videoBox ? `${videoBox.top + cursorPos.y * videoBox.height}px` : `${cursorPos.y * 100}%`,
                 transform: cursorPressed ? "scale(0.88)" : "scale(1)",
               }}
             >
