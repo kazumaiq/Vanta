@@ -24,7 +24,7 @@ function findAgentCli(): string {
 test.describe("VANTA End-to-End Platform", () => {
   test("landing page accessibility & zero horizontal overflow", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("REMOTE ACCESS.");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("УДАЛЁННЫЙ ДОСТУП.");
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,

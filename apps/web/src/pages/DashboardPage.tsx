@@ -5,28 +5,30 @@ import { Activity, Check, Copy, FolderOpen, Laptop, Monitor, Plus, RefreshCw } f
 import type { Device } from "@vanta/contracts";
 import { formatBytes, formatPercent, formatRelativeTime } from "@vanta/shared";
 import { api } from "../lib/api.ts";
+import { useT } from "../lib/i18n.ts";
 import { useUiStore } from "../store/ui.ts";
 import { Badge, Button, Card, EmptyState, MetricBar, Modal } from "../components/ui.tsx";
 
 function DeviceCard({ device }: { device: Device }) {
+  const { t } = useT();
   const m = device.latestMetrics;
   const memPct = m && m.memoryTotalBytes > 0 ? (m.memoryUsedBytes / m.memoryTotalBytes) * 100 : 0;
   const diskPct = m && m.diskTotalBytes > 0 ? (m.diskUsedBytes / m.diskTotalBytes) * 100 : 0;
 
   return (
-    <Card className="p-5 flex flex-col justify-between gap-5 hover:border-[#2e2e3a] transition-colors">
+    <Card className="p-5 flex flex-col justify-between gap-5 hover:border-violet-500/35 transition-colors">
       <div>
         <div className="flex items-start justify-between gap-3">
           <Link to={`/devices/${device.id}`} className="min-w-0 group">
             <h2 className="text-sm font-semibold text-[#f4f4f6] group-hover:text-violet-300 transition-colors truncate">
               {device.name}
             </h2>
-            <p className="mt-0.5 text-xs text-[#71717a] truncate">
+            <p className="mt-0.5 text-xs text-[#8b8b96] truncate">
               {device.osName} · v{device.agentVersion}
             </p>
           </Link>
           <Badge tone={device.status === "online" ? "online" : "neutral"}>
-            {device.status === "online" ? "Online" : "Offline"}
+            {device.status === "online" ? t.dashboard.online : t.dashboard.offline}
           </Badge>
         </div>
 
@@ -34,38 +36,36 @@ function DeviceCard({ device }: { device: Device }) {
           {m ? (
             <>
               <MetricBar
-                label="CPU"
+                label={t.dashboard.cpu}
                 valueText={formatPercent(m.cpuPercent)}
                 percent={m.cpuPercent}
               />
               <MetricBar
-                label="Memory"
+                label={t.dashboard.memory}
                 valueText={`${formatBytes(m.memoryUsedBytes)} / ${formatBytes(m.memoryTotalBytes)}`}
                 percent={memPct}
               />
               <MetricBar
-                label="Storage"
+                label={t.dashboard.storage}
                 valueText={`${formatBytes(m.diskUsedBytes)} / ${formatBytes(m.diskTotalBytes)}`}
                 percent={diskPct}
               />
             </>
           ) : (
-            <p className="text-xs text-[#71717a] py-4">
-              Waiting for first heartbeat from the Windows Agent…
-            </p>
+            <p className="text-xs text-[#8b8b96] py-4">{t.dashboard.waitingHeartbeat}</p>
           )}
         </div>
       </div>
 
-      <div className="pt-3 border-t border-[#1d1d24] flex items-center justify-between gap-2">
-        <span className="text-[11px] text-[#71717a]">
-          Seen {formatRelativeTime(device.lastSeenAt)}
+      <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
+        <span className="text-[11px] text-[#8b8b96]">
+          {t.dashboard.seen} {formatRelativeTime(device.lastSeenAt)}
         </span>
         <div className="flex items-center gap-1.5">
           <Link to={`/devices/${device.id}/desktop`}>
-            <Button variant="secondary" size="sm" title="Remote Desktop">
+            <Button variant="secondary" size="sm" title={t.dashboard.desktop}>
               <Monitor className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Desktop</span>
+              <span className="hidden sm:inline">{t.dashboard.desktop}</span>
             </Button>
           </Link>
           <Link to={`/devices/${device.id}/files`}>
@@ -85,6 +85,7 @@ function DeviceCard({ device }: { device: Device }) {
 }
 
 export default function DashboardPage() {
+  const { t } = useT();
   const { pairModalOpen, setPairModalOpen, pushToast } = useUiStore();
   const [copied, setCopied] = useState(false);
 
@@ -98,7 +99,7 @@ export default function DashboardPage() {
     mutationFn: api.createPairingCode,
     onError: (err) => {
       pushToast({
-        title: "Could not generate pairing code",
+        title: "Error",
         description: err instanceof Error ? err.message : undefined,
         tone: "danger",
       });
@@ -126,11 +127,11 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Devices</h1>
+          <h1 className="text-xl font-semibold tracking-tight">{t.dashboard.title}</h1>
           <p className="mt-1 text-xs text-[#a1a1aa]">
             {devices.length === 0
-              ? "Pair a Windows 10 or 11 machine to get started."
-              : `${onlineCount} of ${devices.length} ${devices.length === 1 ? "device" : "devices"} online`}
+              ? t.dashboard.emptyHint
+              : t.dashboard.onlineSummary(onlineCount, devices.length)}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -141,11 +142,11 @@ export default function DashboardPage() {
             disabled={devicesQuery.isFetching}
           >
             <RefreshCw className={`h-3.5 w-3.5 ${devicesQuery.isFetching ? "animate-spin" : ""}`} />
-            Refresh
+            {t.dashboard.refresh}
           </Button>
           <Button variant="primary" size="sm" onClick={() => setPairModalOpen(true)}>
             <Plus className="h-3.5 w-3.5" />
-            Pair Device
+            {t.dashboard.pairDevice}
           </Button>
         </div>
       </div>
@@ -155,19 +156,19 @@ export default function DashboardPage() {
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-56 rounded-xl bg-[#111114] border border-[#202028] animate-pulse"
+              className="h-56 rounded-xl bg-[#0f0f13] border border-white/[0.06] animate-pulse"
             />
           ))}
         </div>
       ) : devices.length === 0 ? (
         <EmptyState
           icon={<Laptop className="h-5 w-5" />}
-          title="No Windows devices paired yet"
-          description="Install the VANTA Windows Agent on your computer and enter a single-use pairing code to link it to this account."
+          title={t.dashboard.emptyTitle}
+          description={t.dashboard.emptyDesc}
           action={
             <Button variant="primary" onClick={() => setPairModalOpen(true)}>
               <Plus className="h-4 w-4" />
-              Generate Pairing Code
+              {t.dashboard.generateCode}
             </Button>
           }
         />
@@ -185,13 +186,13 @@ export default function DashboardPage() {
           setPairModalOpen(false);
           pairMutation.reset();
         }}
-        title="Pair a Windows Device"
-        description="Enter this single-use code in the VANTA Windows Agent. Expires in 10 minutes."
+        title={t.dashboard.pairModalTitle}
+        description={t.dashboard.pairModalDesc}
       >
         <div className="space-y-4">
           {pairMutation.isPending ? (
             <div className="h-20 rounded-xl bg-[#0d0d10] border border-[#24242c] flex items-center justify-center text-xs text-[#a1a1aa]">
-              Generating cryptographic code…
+              {t.dashboard.generatingCode}
             </div>
           ) : pairMutation.data ? (
             <>
@@ -202,22 +203,22 @@ export default function DashboardPage() {
                 >
                   {pairMutation.data.code}
                 </p>
-                <p className="mt-2 text-[11px] text-[#71717a]">
-                  Server URL:{" "}
+                <p className="mt-2 text-[11px] text-[#8b8b96]">
+                  {t.dashboard.serverUrl}:{" "}
                   <span className="font-mono text-[#a1a1aa]">{window.location.origin}</span>
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <Button variant="primary" className="flex-1" onClick={copyCode}>
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                  {copied ? "Copied" : "Copy code"}
+                  {copied ? t.dashboard.copied : t.dashboard.copyCode}
                 </Button>
                 <Button
                   variant="secondary"
                   onClick={() => pairMutation.mutate()}
                   disabled={pairMutation.isPending}
                 >
-                  New code
+                  {t.dashboard.newCode}
                 </Button>
               </div>
             </>

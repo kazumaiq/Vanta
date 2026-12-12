@@ -70,6 +70,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   // Auth
+  authProviders: () => request<{ google: boolean; email: boolean }>("/api/v1/auth/providers"),
   me: () => request<{ user: User }>("/api/v1/auth/me"),
   register: (body: { email: string; name: string; password: string }) =>
     request<{ user: User }>("/api/v1/auth/register", {

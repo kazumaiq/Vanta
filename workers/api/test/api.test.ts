@@ -43,6 +43,12 @@ describe("VANTA Workers API", () => {
     expect(spec.status).toBe(200);
     const doc = (await spec.json()) as { openapi: string };
     expect(doc.openapi).toBe("3.1.0");
+
+    const providers = await SELF.fetch("https://vanta.test/api/v1/auth/providers");
+    expect(providers.status).toBe(200);
+    const provBody = (await providers.json()) as { google: boolean; email: boolean };
+    expect(provBody.email).toBe(true);
+    expect(typeof provBody.google).toBe("boolean");
   });
 
   it("handles auth lifecycle, CSRF origin check, and ownership isolation", async () => {

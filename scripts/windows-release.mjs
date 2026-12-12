@@ -114,7 +114,15 @@ run(dotnetExe, [
 
 const msiCandidates = [
   join(root, "apps", "windows-installer", "bin", "Release", `VANTA-Setup-${version}-x64.msi`),
-  join(root, "apps", "windows-installer", "bin", "x64", "Release", `VANTA-Setup-${version}-x64.msi`),
+  join(
+    root,
+    "apps",
+    "windows-installer",
+    "bin",
+    "x64",
+    "Release",
+    `VANTA-Setup-${version}-x64.msi`,
+  ),
 ];
 const builtMsi = msiCandidates.find((p) => existsSync(p));
 if (!builtMsi) throw new Error(`Built MSI not found in: ${msiCandidates.join(", ")}`);

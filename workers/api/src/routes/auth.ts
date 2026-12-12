@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import {
   changePasswordRequestSchema,
   deleteAccountRequestSchema,
@@ -6,17 +7,175 @@ import {
   registerRequestSchema,
   updateAccountRequestSchema,
 } from "@vanta/contracts";
-import { safeJsonParse, toIso } from "@vanta/shared";
+import { base64UrlEncode, safeJsonParse, toIso } from "@vanta/shared";
 import type { AppEnv } from "../env.ts";
 import { clearAuthCookie, createAuthSession, requireUser, writeAuditLog } from "../lib/auth.ts";
-import { hashPassword, verifyPassword } from "../lib/crypto.ts";
-import { getClientIp, getUserAgent, jsonError, parseJsonBody } from "../lib/http.ts";
+import { hashPassword, randomBytes, verifyPassword } from "../lib/crypto.ts";
+import {
+  getClientIp,
+  getUserAgent,
+  isHttpsRequest,
+  jsonError,
+  parseJsonBody,
+} from "../lib/http.ts";
 import { enforceRateLimit } from "../lib/rate-limit.ts";
 
 export const authRoutes = new Hono<AppEnv>();
 
 const LOCKOUT_THRESHOLD = 10;
 const LOCKOUT_MS = 15 * 60 * 1000;
+const OAUTH_STATE_COOKIE = "vanta_oauth_state";
+
+async function pkceChallenge(verifier: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  return base64UrlEncode(new Uint8Array(digest));
+}
+
+authRoutes.get("/auth/providers", (c) => {
+  return c.json({
+    google: Boolean(c.env.GOOGLE_CLIENT_ID && c.env.GOOGLE_CLIENT_SECRET),
+    email: true,
+  });
+});
+
+authRoutes.get("/auth/google", async (c) => {
+  const clientId = c.env.GOOGLE_CLIENT_ID;
+  const clientSecret = c.env.GOOGLE_CLIENT_SECRET;
+  const origin = c.env.APP_ORIGIN || new URL(c.req.url).origin;
+
+  if (!clientId || !clientSecret) {
+    return c.redirect(`${origin}/login?error=google_not_configured`, 302);
+  }
+
+  const state = base64UrlEncode(randomBytes(24));
+  const verifier = base64UrlEncode(randomBytes(32));
+  const challenge = await pkceChallenge(verifier);
+  const redirectUri = `${origin}/api/v1/auth/google/callback`;
+
+  setCookie(c, OAUTH_STATE_COOKIE, `${state}.${verifier}`, {
+    httpOnly: true,
+    sameSite: "Lax",
+    secure: isHttpsRequest(c),
+    path: "/",
+    maxAge: 600,
+  });
+
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    response_type: "code",
+    scope: "openid email profile",
+    state,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    prompt: "select_account",
+  });
+
+  return c.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`, 302);
+});
+
+authRoutes.get("/auth/google/callback", async (c) => {
+  const clientId = c.env.GOOGLE_CLIENT_ID;
+  const clientSecret = c.env.GOOGLE_CLIENT_SECRET;
+  const origin = c.env.APP_ORIGIN || new URL(c.req.url).origin;
+
+  if (!clientId || !clientSecret) {
+    return c.redirect(`${origin}/login?error=google_not_configured`, 302);
+  }
+
+  const errorParam = c.req.query("error");
+  if (errorParam) {
+    return c.redirect(`${origin}/login?error=google_cancelled`, 302);
+  }
+
+  const code = c.req.query("code");
+  const state = c.req.query("state");
+  const saved = getCookie(c, OAUTH_STATE_COOKIE);
+  deleteCookie(c, OAUTH_STATE_COOKIE, { path: "/" });
+
+  if (!code || !state || !saved) {
+    return c.redirect(`${origin}/login?error=google_invalid_state`, 302);
+  }
+
+  const [savedState, verifier] = saved.split(".");
+  if (!savedState || !verifier || savedState !== state) {
+    return c.redirect(`${origin}/login?error=google_invalid_state`, 302);
+  }
+
+  const redirectUri = `${origin}/api/v1/auth/google/callback`;
+  const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code,
+      client_id: clientId,
+      client_secret: clientSecret,
+      redirect_uri: redirectUri,
+      grant_type: "authorization_code",
+      code_verifier: verifier,
+    }),
+  });
+
+  if (!tokenRes.ok) {
+    return c.redirect(`${origin}/login?error=google_token_failed`, 302);
+  }
+
+  const tokenData = (await tokenRes.json()) as { access_token?: string };
+  if (!tokenData.access_token) {
+    return c.redirect(`${origin}/login?error=google_token_failed`, 302);
+  }
+
+  const userInfoRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+    headers: { Authorization: `Bearer ${tokenData.access_token}` },
+  });
+  if (!userInfoRes.ok) {
+    return c.redirect(`${origin}/login?error=google_profile_failed`, 302);
+  }
+
+  const profile = (await userInfoRes.json()) as {
+    email?: string;
+    email_verified?: boolean;
+    name?: string;
+  };
+  if (!profile.email || !profile.email_verified) {
+    return c.redirect(`${origin}/login?error=google_unverified_email`, 302);
+  }
+
+  const email = profile.email.trim().toLowerCase();
+  const displayName = (profile.name?.trim() || email.split("@")[0] || "VANTA User").slice(0, 80);
+
+  let userRow = await c.env.DB.prepare("SELECT id FROM users WHERE email = ?")
+    .bind(email)
+    .first<{ id: string }>();
+
+  const now = Date.now();
+  if (!userRow) {
+    const userId = crypto.randomUUID();
+    const randomPw = await hashPassword(base64UrlEncode(randomBytes(32)));
+    await c.env.DB.prepare(
+      "INSERT INTO users (id, email, name, password_hash, password_salt, password_iterations, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    )
+      .bind(userId, email, displayName, randomPw.hash, randomPw.salt, randomPw.iterations, now, now)
+      .run();
+    userRow = { id: userId };
+    await writeAuditLog(c.env.DB, {
+      userId,
+      action: "auth.google_register",
+      ip: getClientIp(c),
+      userAgent: getUserAgent(c),
+    });
+  } else {
+    await writeAuditLog(c.env.DB, {
+      userId: userRow.id,
+      action: "auth.google_login",
+      ip: getClientIp(c),
+      userAgent: getUserAgent(c),
+    });
+  }
+
+  await createAuthSession(c, userRow.id);
+  return c.redirect(`${origin}/dashboard`, 302);
+});
 
 authRoutes.post("/auth/register", async (c) => {
   const ip = getClientIp(c) ?? "unknown";

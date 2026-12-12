@@ -14,6 +14,8 @@ export interface Env {
   TURN_CREDENTIAL?: string;
   TRANSFER_SIGNING_SECRET?: string;
   SESSION_TTL_DAYS?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
 }
 
 export interface AuthUser {
