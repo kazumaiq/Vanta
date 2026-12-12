@@ -1,14 +1,17 @@
 <Window x:Class="Vanta.Agent.Desktop.ConsentWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="VANTA — Remote Access Request"
-        Width="440" Height="270"
+        Title="VANTA — Запрос доступа"
+        Width="440" Height="260"
         WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        AllowsTransparency="True"
         Topmost="True"
         ResizeMode="NoResize"
-        Background="#0E0E12"
-        Foreground="#F4F4F6">
-    <Border BorderBrush="#2C2C38" BorderThickness="1" Padding="22">
+        Background="Transparent"
+        Foreground="#F4F4F6"
+        FontFamily="Segoe UI Variable, Segoe UI">
+    <Border Background="#0E0E14" BorderBrush="#8B5CF6" BorderThickness="1" CornerRadius="14" Padding="24">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -17,19 +20,19 @@
             </Grid.RowDefinitions>
 
             <StackPanel>
-                <TextBlock Text="INCOMING REMOTE ACCESS REQUEST" Foreground="#A78BFA" FontSize="11" FontWeight="SemiBold" />
-                <TextBlock x:Name="TitleText" Text="Remote Desktop Session" FontSize="18" FontWeight="SemiBold" Margin="0,4,0,0" />
+                <TextBlock Text="ВХОДЯЩИЙ ЗАПРОС УДАЛЁННОГО ДОСТУПА" Foreground="#A78BFA" FontSize="10" FontWeight="SemiBold" />
+                <TextBlock x:Name="TitleText" Text="Удалённый рабочий стол" FontSize="18" FontWeight="SemiBold" Margin="0,5,0,0" />
             </StackPanel>
 
             <StackPanel Grid.Row="1" Margin="0,14,0,14">
-                <TextBlock x:Name="RequesterText" Text="Requested by: user@domain.com" Foreground="#E4E4E7" FontSize="13" />
-                <TextBlock x:Name="IpText" Text="Source IP: unknown" Foreground="#A1A1AA" FontSize="12" Margin="0,4,0,0" />
-                <TextBlock x:Name="CountdownText" Text="Expires in 60s" Foreground="#71717A" FontSize="12" Margin="0,10,0,0" />
+                <TextBlock x:Name="RequesterText" Text="От кого: user@domain.com" Foreground="#E4E4E7" FontSize="13" />
+                <TextBlock x:Name="IpText" Text="IP-адрес: неизвестно" Foreground="#A1A1AA" FontSize="12" Margin="0,5,0,0" />
+                <TextBlock x:Name="CountdownText" Text="Автоотказ через 60 с" Foreground="#8B8B99" FontSize="12" Margin="0,12,0,0" />
             </StackPanel>
 
             <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="Deny" Style="{StaticResource DangerButton}" Width="100" Margin="0,0,10,0" Click="Deny_Click" />
-                <Button Content="Allow Session" Style="{StaticResource PrimaryButton}" Width="130" Click="Allow_Click" />
+                <Button Content="Отклонить" Style="{StaticResource DangerButton}" Width="110" Margin="0,0,10,0" Click="Deny_Click" />
+                <Button Content="Разрешить" Style="{StaticResource PrimaryButton}" Width="130" Click="Allow_Click" />
             </StackPanel>
         </Grid>
     </Border>

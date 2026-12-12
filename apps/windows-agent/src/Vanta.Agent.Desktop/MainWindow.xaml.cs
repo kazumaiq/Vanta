@@ -1,9 +1,10 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
-using WpfColor = System.Windows.Media.Color;
 using Microsoft.Win32;
 using Vanta.Agent.Core.Files;
 using Vanta.Agent.Core.Network;
@@ -13,6 +14,7 @@ using Vanta.Agent.Core.Storage;
 using Vanta.Agent.Core.SystemInfo;
 using Vanta.Agent.RemoteDesktop;
 using Forms = System.Windows.Forms;
+using WpfColor = System.Windows.Media.Color;
 
 namespace Vanta.Agent.Desktop;
 
@@ -89,9 +91,57 @@ public partial class MainWindow : Window, IConsentPrompt
         _http.Dispose();
     }
 
+    private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton == MouseButton.Left) DragMove();
+    }
+
+    private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void CloseToTray_Click(object sender, RoutedEventArgs e) => Hide();
+
+    private void TabStatus_Click(object sender, RoutedEventArgs e)
+    {
+        StatusTabPanel.Visibility = Visibility.Visible;
+        SecurityTabPanel.Visibility = Visibility.Collapsed;
+        TabStatusBtn.Background = new SolidColorBrush(WpfColor.FromRgb(0x1E, 0x1E, 0x2B));
+        TabStatusBtn.Foreground = new SolidColorBrush(WpfColor.FromRgb(0xF4, 0xF4, 0xF6));
+        TabSecurityBtn.Background = System.Windows.Media.Brushes.Transparent;
+        TabSecurityBtn.Foreground = new SolidColorBrush(WpfColor.FromRgb(0x8B, 0x8B, 0x99));
+    }
+
+    private void TabSecurity_Click(object sender, RoutedEventArgs e)
+    {
+        StatusTabPanel.Visibility = Visibility.Collapsed;
+        SecurityTabPanel.Visibility = Visibility.Visible;
+        TabSecurityBtn.Background = new SolidColorBrush(WpfColor.FromRgb(0x1E, 0x1E, 0x2B));
+        TabSecurityBtn.Foreground = new SolidColorBrush(WpfColor.FromRgb(0xF4, 0xF4, 0xF6));
+        TabStatusBtn.Background = System.Windows.Media.Brushes.Transparent;
+        TabStatusBtn.Foreground = new SolidColorBrush(WpfColor.FromRgb(0x8B, 0x8B, 0x99));
+    }
+
+    private void ToggleServer_Click(object sender, RoutedEventArgs e)
+    {
+        ServerUrlPanel.Visibility = ServerUrlPanel.Visibility == Visibility.Visible
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+    }
+
+    private void OpenWebsite_Click(object sender, RoutedEventArgs e)
+    {
+        var url = ServerUrlBox.Text.Trim();
+        if (!Uri.TryCreate(url, UriKind.Absolute, out _)) url = AgentSettings.DefaultServerUrl;
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch { }
+    }
+
     private void LoadUiState()
     {
         ServerUrlBox.Text = _settings.ServerUrl;
+        ServerSummaryText.Text = $"Сервер: {_settings.ServerUrl}";
         AllowDesktopCheck.IsChecked = _settings.AllowRemoteDesktop;
         AllowFilesCheck.IsChecked = _settings.AllowFiles;
         StartWithWindowsCheck.IsChecked = _settings.StartWithWindows;
@@ -110,11 +160,11 @@ public partial class MainWindow : Window, IConsentPrompt
         {
             DeviceNameText.Text = cred.DeviceName;
             AccountEmailText.Text = $"{cred.AccountEmail} · {cred.ServerUrl}";
-            DeviceIdText.Text = $"Device ID: {cred.DeviceId}";
+            DeviceIdText.Text = $"ID: {cred.DeviceId}";
         }
         else
         {
-            StatusLabel.Text = "Not paired";
+            StatusLabel.Text = "Не привязан";
             StatusDot.Fill = new SolidColorBrush(WpfColor.FromRgb(0x71, 0x71, 0x7A));
         }
     }
@@ -134,13 +184,19 @@ public partial class MainWindow : Window, IConsentPrompt
         var server = ServerUrlBox.Text.Trim().TrimEnd('/');
         var code = PairingCodeBox.Text.Trim();
 
-        if (!Uri.TryCreate(server, UriKind.Absolute, out _) || string.IsNullOrWhiteSpace(code))
+        if (!Uri.TryCreate(server, UriKind.Absolute, out _))
         {
-            ShowPairingError("Enter a valid server URL and 8-character pairing code.");
+            ShowPairingError("Укажите корректный адрес сервера (например, https://vanta.kazumaiq-music.workers.dev).");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            ShowPairingError("Введите 8-символьный код привязки из личного кабинета VANTA.");
             return;
         }
 
         PairButton.IsEnabled = false;
+        PairButton.Content = "Привязка…";
         try
         {
             var client = new PairingClient(_http);
@@ -156,6 +212,7 @@ public partial class MainWindow : Window, IConsentPrompt
 
             _settings.ServerUrl = server;
             _settingsStore.Save(_settings);
+            ServerSummaryText.Text = $"Сервер: {server}";
             PairingCodeBox.Text = "";
             RefreshPairingPanels();
         }
@@ -166,6 +223,7 @@ public partial class MainWindow : Window, IConsentPrompt
         finally
         {
             PairButton.IsEnabled = true;
+            PairButton.Content = "Привязать компьютер";
         }
     }
 
@@ -178,8 +236,8 @@ public partial class MainWindow : Window, IConsentPrompt
     private async void UnpairButton_Click(object sender, RoutedEventArgs e)
     {
         var confirm = System.Windows.MessageBox.Show(
-            "Unpair this Windows PC from your VANTA account? Its local credential will be deleted.",
-            "Confirm Unpair",
+            "Отвязать этот компьютер от аккаунта VANTA? Локальный ключ устройства будет удалён.",
+            "Подтвердите отвязку",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
 
@@ -224,17 +282,14 @@ public partial class MainWindow : Window, IConsentPrompt
                 key.DeleteValue(RunValueName, throwOnMissingValue: false);
             }
         }
-        catch
-        {
-            // Ignore registry permission errors.
-        }
+        catch { }
     }
 
     private void AddFolder_Click(object sender, RoutedEventArgs e)
     {
         using var dlg = new Forms.FolderBrowserDialog
         {
-            Description = "Select a folder to allow remote access to",
+            Description = "Выберите папку для удалённого доступа",
             UseDescriptionForTitle = true,
         };
         if (dlg.ShowDialog() != Forms.DialogResult.OK || string.IsNullOrWhiteSpace(dlg.SelectedPath))
@@ -266,11 +321,11 @@ public partial class MainWindow : Window, IConsentPrompt
         {
             StatusLabel.Text = status switch
             {
-                ConnectionStatus.Connected => "Connected",
-                ConnectionStatus.Connecting => "Connecting…",
-                ConnectionStatus.Reconnecting => "Reconnecting…",
-                ConnectionStatus.Revoked => "Unpaired",
-                _ => _credStore.Load() is null ? "Not paired" : "Disconnected",
+                ConnectionStatus.Connected => "В сети",
+                ConnectionStatus.Connecting => "Подключение…",
+                ConnectionStatus.Reconnecting => "Переподключение…",
+                ConnectionStatus.Revoked => "Отвязан",
+                _ => _credStore.Load() is null ? "Не привязан" : "Не в сети",
             };
             StatusDot.Fill = status switch
             {
@@ -288,7 +343,7 @@ public partial class MainWindow : Window, IConsentPrompt
             CpuMetricText.Text = $"{m.CpuPercent:0.0}%";
             var usedGb = m.MemoryUsedBytes / (1024.0 * 1024.0 * 1024.0);
             var totalGb = m.MemoryTotalBytes / (1024.0 * 1024.0 * 1024.0);
-            RamMetricText.Text = $"{usedGb:0.1} / {totalGb:0.0} GB";
+            RamMetricText.Text = $"{usedGb:0.1}/{totalGb:0.0} ГБ";
             HeartbeatText.Text = DateTime.Now.ToString("HH:mm:ss");
         });
     }
@@ -317,8 +372,8 @@ public partial class MainWindow : Window, IConsentPrompt
         {
             _banner?.Close();
             var label = session.Kind == "desktop"
-                ? $"Remote Desktop active · {session.RequestedByEmail}"
-                : $"File Access active · {session.RequestedByEmail}";
+                ? $"Удалённый экран активен · {session.RequestedByEmail}"
+                : $"Доступ к файлам активен · {session.RequestedByEmail}";
             _banner = new ActiveSessionBanner(label);
             _banner.EndRequested += () => _ = _connection.EndSessionFromUserAsync(session.SessionId);
             _banner.Show();

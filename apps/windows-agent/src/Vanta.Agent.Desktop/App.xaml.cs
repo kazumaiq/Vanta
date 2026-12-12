@@ -41,14 +41,14 @@ public partial class App : System.Windows.Application
         _trayIcon = new Forms.NotifyIcon
         {
             Icon = appIcon ?? SystemIcons.Application,
-            Text = "VANTA Remote Access Agent",
+            Text = "VANTA — Агент удалённого доступа",
             Visible = true,
         };
 
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Open VANTA", null, (_, _) => ShowMainWindow());
+        menu.Items.Add("Открыть VANTA", null, (_, _) => ShowMainWindow());
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Quit VANTA", null, (_, _) => QuitApplication());
+        menu.Items.Add("Выйти из VANTA", null, (_, _) => QuitApplication());
         _trayIcon.ContextMenuStrip = menu;
         _trayIcon.DoubleClick += (_, _) => ShowMainWindow();
     }

@@ -7,7 +7,9 @@ public sealed record ApprovedFolder(string Id, string Name, string Path);
 
 public sealed class AgentSettings
 {
-    public string ServerUrl { get; set; } = "https://vanta.example.com";
+    public const string DefaultServerUrl = "https://vanta.kazumaiq-music.workers.dev";
+
+    public string ServerUrl { get; set; } = DefaultServerUrl;
 
     /// <summary>Defaults to false. Must only be toggled by the computer owner in the UI.</summary>
     public bool AllowRemoteDesktop { get; set; }
@@ -42,7 +44,13 @@ public sealed class SettingsStore
         try
         {
             var json = File.ReadAllText(_filePath);
-            return JsonSerializer.Deserialize<AgentSettings>(json, ProtocolConstants.JsonOptions) ?? new AgentSettings();
+            var loaded = JsonSerializer.Deserialize<AgentSettings>(json, ProtocolConstants.JsonOptions) ?? new AgentSettings();
+            if (string.IsNullOrWhiteSpace(loaded.ServerUrl) ||
+                loaded.ServerUrl.Contains("vanta.example.com", StringComparison.OrdinalIgnoreCase))
+            {
+                loaded.ServerUrl = AgentSettings.DefaultServerUrl;
+            }
+            return loaded;
         }
         catch
         {

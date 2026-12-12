@@ -15,10 +15,10 @@ public partial class ConsentWindow : Window
     {
         InitializeComponent();
         TitleText.Text = request.Kind == "desktop"
-            ? "Remote Desktop Session"
-            : "Remote File Access Session";
-        RequesterText.Text = $"Requested by: {request.RequestedBy.Name} ({request.RequestedBy.Email})";
-        IpText.Text = $"Source IP: {request.Ip ?? "Unknown"}";
+            ? "Удалённый рабочий стол"
+            : "Удалённый доступ к файлам";
+        RequesterText.Text = $"Запрос от: {request.RequestedBy.Name} ({request.RequestedBy.Email})";
+        IpText.Text = $"IP-адрес: {request.Ip ?? "Неизвестно"}";
 
         _expiresAt = DateTimeOffset.TryParse(request.ExpiresAt, out var exp)
             ? exp
@@ -40,7 +40,7 @@ public partial class ConsentWindow : Window
             Close();
             return;
         }
-        CountdownText.Text = $"Auto-denies in {(int)Math.Ceiling(rem.TotalSeconds)}s";
+        CountdownText.Text = $"Автоотказ через {(int)Math.Ceiling(rem.TotalSeconds)} с";
     }
 
     private void Allow_Click(object sender, RoutedEventArgs e)
