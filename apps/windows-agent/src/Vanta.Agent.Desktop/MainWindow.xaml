@@ -205,11 +205,27 @@
                                     </StackPanel>
                                 </CheckBox>
 
-                                <CheckBox x:Name="StartWithWindowsCheck" Style="{StaticResource ToggleSwitch}"
+                                <CheckBox x:Name="StartWithWindowsCheck" Style="{StaticResource ToggleSwitch}" Margin="0,0,0,14"
                                           Checked="SettingsChanged" Unchecked="SettingsChanged">
                                     <StackPanel>
                                         <TextBlock Text="Запускать VANTA при входе в Windows" FontSize="13" FontWeight="Medium" />
-                                        <TextBlock Text="Обычный автозапуск в пользовательской сессии" Foreground="#8B8B99" FontSize="11" Margin="0,2,0,0" />
+                                        <TextBlock Text="Автозапуск в трее при каждом включении компьютера" Foreground="#8B8B99" FontSize="11" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+
+                                <CheckBox x:Name="AllowUnattendedCheck" Style="{StaticResource ToggleSwitch}" Margin="0,0,0,14"
+                                          Checked="SettingsChanged" Unchecked="SettingsChanged">
+                                    <StackPanel>
+                                        <TextBlock Text="Доверенный доступ без подтверждения" FontSize="13" FontWeight="Medium" />
+                                        <TextBlock Text="Открывать экран сразу без нажатия «Разрешить» (баннер сессии остаётся)" Foreground="#8B8B99" FontSize="11" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+
+                                <CheckBox x:Name="KeepAwakeCheck" Style="{StaticResource ToggleSwitch}"
+                                          Checked="SettingsChanged" Unchecked="SettingsChanged">
+                                    <StackPanel>
+                                        <TextBlock Text="Не давать ноутбуку засыпать (Keep Awake)" FontSize="13" FontWeight="Medium" />
+                                        <TextBlock Text="Держит систему и Wi-Fi в сети 24/7; экран может гаснуть и просыпается при входе" Foreground="#8B8B99" FontSize="11" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </CheckBox>
                             </StackPanel>

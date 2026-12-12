@@ -7,7 +7,7 @@ import {
   renameDeviceRequestSchema,
   uuidSchema,
 } from "@vanta/contracts";
-import type { Capabilities, DiskMetric } from "@vanta/protocol";
+import type { Capabilities, DiskMetric, TelemetryExtras } from "@vanta/protocol";
 import { formatPairingCode, safeJsonParse, toIso } from "@vanta/shared";
 import type { AppEnv } from "../env.ts";
 import { requireUser, writeAuditLog, writeConnectionEvent } from "../lib/auth.ts";
@@ -51,7 +51,7 @@ interface MetricRow {
   uptime_sec: number;
 }
 
-function mapMetric(m: MetricRow) {
+function mapMetric(m: MetricRow, extras: TelemetryExtras | null = null) {
   return {
     recordedAt: new Date(m.recorded_at).toISOString(),
     cpuPercent: m.cpu_percent,
@@ -62,10 +62,11 @@ function mapMetric(m: MetricRow) {
     disks: safeJsonParse<DiskMetric[]>(m.disks_json, []),
     networkOnline: m.network_online === 1,
     uptimeSec: m.uptime_sec,
+    extras,
   };
 }
 
-function mapDevice(d: DeviceRow, latest: MetricRow | null) {
+function mapDevice(d: DeviceRow, latest: MetricRow | null, extras: TelemetryExtras | null = null) {
   return {
     id: d.id,
     name: d.name,
@@ -87,7 +88,7 @@ function mapDevice(d: DeviceRow, latest: MetricRow | null) {
     }),
     lastSeenAt: toIso(d.last_seen_at),
     pairedAt: new Date(d.paired_at).toISOString(),
-    latestMetrics: latest ? mapMetric(latest) : null,
+    latestMetrics: latest ? mapMetric(latest, extras) : null,
   };
 }
 
@@ -274,7 +275,19 @@ deviceRoutes.get("/devices/:id", requireUser, async (c) => {
     .bind(id)
     .first<MetricRow>();
 
-  return c.json({ device: mapDevice(dev, latest) });
+  let extras: TelemetryExtras | null = null;
+  try {
+    const hub = c.env.DEVICE_HUB.get(c.env.DEVICE_HUB.idFromName(id));
+    const stRes = await hub.fetch("https://device-hub/internal/status");
+    if (stRes.ok) {
+      const st = (await stRes.json()) as { extras?: TelemetryExtras | null };
+      extras = st.extras ?? null;
+    }
+  } catch {
+    // Non-fatal.
+  }
+
+  return c.json({ device: mapDevice(dev, latest, extras) });
 });
 
 deviceRoutes.patch("/devices/:id", requireUser, async (c) => {
@@ -392,7 +405,7 @@ deviceRoutes.get("/devices/:id/metrics", requireUser, async (c) => {
   return c.json({
     range,
     bucketSec: cfg.bucketSec,
-    points: Array.from(buckets.values()).map(mapMetric),
+    points: Array.from(buckets.values()).map((m) => mapMetric(m)),
   });
 });
 

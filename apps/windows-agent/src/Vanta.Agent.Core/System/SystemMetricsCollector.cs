@@ -1,4 +1,7 @@
+using System.Diagnostics;
+using System.Management;
 using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using Vanta.Agent.Core.Protocol;
@@ -44,6 +47,7 @@ public sealed class SystemMetricsCollector
         var disks = ReadDisks();
         var net = ReadNetwork();
         var uptimeSec = Math.Max(0L, Environment.TickCount64 / 1000L);
+        var extras = CollectExtras();
 
         return new SystemMetrics(
             CpuPercent: Math.Round(cpu, 1),
@@ -52,8 +56,134 @@ public sealed class SystemMetricsCollector
             Disks: disks,
             Network: net,
             UptimeSec: uptimeSec,
-            CollectedAt: DateTimeOffset.UtcNow.ToString("O")
+            CollectedAt: DateTimeOffset.UtcNow.ToString("O"),
+            Extras: extras
         );
+    }
+
+    private TelemetryExtras CollectExtras()
+    {
+        var (batPct, isCharging, powerSrc) = ReadBattery();
+        var tempC = ReadTemperatureC();
+        var gpu = ReadGpuName();
+        int? procCount = null;
+        try { procCount = Process.GetProcesses().Length; } catch { }
+        var localIp = ReadLocalIp();
+
+        return new TelemetryExtras(
+            TemperatureC: tempC,
+            BatteryPercent: batPct,
+            IsCharging: isCharging,
+            PowerSource: powerSrc,
+            GpuName: gpu,
+            ProcessCount: procCount,
+            LocalIp: localIp
+        );
+    }
+
+    private static (int? Percent, bool? Charging, string Source) ReadBattery()
+    {
+        try
+        {
+            if (!GetSystemPowerStatus(out var sps)) return (null, null, "unknown");
+            string src = sps.ACLineStatus switch
+            {
+                1 => "ac",
+                0 => "battery",
+                _ => "unknown",
+            };
+            bool noBattery = (sps.BatteryFlag & 128) != 0 || sps.BatteryLifePercent == 255;
+            if (noBattery) return (null, null, src);
+            bool charging = (sps.BatteryFlag & 8) != 0 || sps.ACLineStatus == 1;
+            return (Math.Clamp((int)sps.BatteryLifePercent, 0, 100), charging, src);
+        }
+        catch
+        {
+            return (null, null, "unknown");
+        }
+    }
+
+    private static double? ReadTemperatureC()
+    {
+        // Try non-admin performance counter thermal zone first (available on most Windows 10/11 laptops).
+        try
+        {
+            using var searcher = new ManagementObjectSearcher(
+                @"root\CIMV2",
+                "SELECT Temperature FROM Win32_PerfFormattedData_Counters_ThermalZoneInformation");
+            double maxC = double.NaN;
+            foreach (var obj in searcher.Get())
+            {
+                if (obj["Temperature"] is not null && double.TryParse(obj["Temperature"].ToString(), out var k))
+                {
+                    // Kelvin -> Celsius (valid physical range 10..115 C)
+                    var c = k > 200 ? k - 273.15 : k;
+                    if (c is >= 10 and <= 115 && (double.IsNaN(maxC) || c > maxC))
+                        maxC = c;
+                }
+            }
+            if (!double.IsNaN(maxC)) return Math.Round(maxC, 1);
+        }
+        catch { }
+
+        // Fallback to ACPI WMI thermal zone (when accessible).
+        try
+        {
+            using var searcher = new ManagementObjectSearcher(
+                @"root\WMI",
+                "SELECT CurrentTemperature FROM MSAcpi_ThermalZoneTemperature");
+            double maxC = double.NaN;
+            foreach (var obj in searcher.Get())
+            {
+                if (obj["CurrentTemperature"] is not null && double.TryParse(obj["CurrentTemperature"].ToString(), out var tenthK))
+                {
+                    var c = (tenthK / 10.0) - 273.15;
+                    if (c is >= 10 and <= 115 && (double.IsNaN(maxC) || c > maxC))
+                        maxC = c;
+                }
+            }
+            if (!double.IsNaN(maxC)) return Math.Round(maxC, 1);
+        }
+        catch { }
+
+        return null;
+    }
+
+    private static string? _cachedGpu;
+    private static string? ReadGpuName()
+    {
+        if (_cachedGpu is not null) return _cachedGpu;
+        try
+        {
+            using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000");
+            var desc = key?.GetValue("DriverDesc")?.ToString()?.Trim();
+            if (!string.IsNullOrWhiteSpace(desc))
+            {
+                _cachedGpu = desc;
+                return desc;
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    private static string? ReadLocalIp()
+    {
+        try
+        {
+            foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (nic.OperationalStatus != OperationalStatus.Up) continue;
+                if (nic.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel) continue;
+                foreach (var addr in nic.GetIPProperties().UnicastAddresses)
+                {
+                    if (addr.Address.AddressFamily == AddressFamily.InterNetwork)
+                        return addr.Address.ToString();
+                }
+            }
+        }
+        catch { }
+        return null;
     }
 
     private double SampleCpuPercent()
@@ -257,6 +387,20 @@ public sealed class SystemMetricsCollector
 
     [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
     private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SYSTEM_POWER_STATUS
+    {
+        public byte ACLineStatus;
+        public byte BatteryFlag;
+        public byte BatteryLifePercent;
+        public byte SystemStatusFlag;
+        public int BatteryLifeTime;
+        public int BatteryFullLifeTime;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS lpSystemPowerStatus);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetLogicalProcessorInformationEx(

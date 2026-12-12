@@ -8,6 +8,7 @@ using SIPSorceryMedia.Encoders;
 using Vanta.Agent.Core.Network;
 using Vanta.Agent.Core.Protocol;
 using Vanta.Agent.Core.Sessions;
+using Vanta.Agent.Core.SystemInfo;
 
 namespace Vanta.Agent.RemoteDesktop;
 
@@ -85,6 +86,7 @@ public sealed class WebRtcDesktopHost(SessionManager sessions) : IRtcSignalHandl
         {
             if (connState == RTCPeerConnectionState.connected)
             {
+                PowerManager.WakeDisplay();
                 _ = Task.Run(() => RunCaptureLoopAsync(offer.SessionId, state, peerCts.Token), peerCts.Token);
             }
             else if (connState is RTCPeerConnectionState.failed or RTCPeerConnectionState.closed)

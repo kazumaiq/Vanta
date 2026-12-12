@@ -8,6 +8,7 @@ import {
   diskMetricSchema,
   iceServerSchema,
   sessionKindSchema,
+  telemetryExtrasSchema,
 } from "@vanta/protocol";
 
 export * from "./openapi.ts";
@@ -141,6 +142,7 @@ export const deviceMetricsPointSchema = z.object({
   disks: z.array(diskMetricSchema),
   networkOnline: z.boolean(),
   uptimeSec: z.number(),
+  extras: telemetryExtrasSchema.nullable().optional(),
 });
 export type DeviceMetricsPoint = z.infer<typeof deviceMetricsPointSchema>;
 

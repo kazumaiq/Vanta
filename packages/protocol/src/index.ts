@@ -43,6 +43,17 @@ export const networkInterfaceSchema = z.object({
   speedMbps: nonNeg.optional(),
 });
 
+export const telemetryExtrasSchema = z.object({
+  temperatureC: z.number().finite().min(-40).max(150).nullable().optional(),
+  batteryPercent: z.number().finite().min(0).max(100).nullable().optional(),
+  isCharging: z.boolean().nullable().optional(),
+  powerSource: z.enum(["ac", "battery", "unknown"]).optional(),
+  gpuName: z.string().max(256).nullable().optional(),
+  processCount: z.number().int().nonnegative().max(100_000).nullable().optional(),
+  localIp: z.string().max(64).nullable().optional(),
+});
+export type TelemetryExtras = z.infer<typeof telemetryExtrasSchema>;
+
 export const metricsSchema = z.object({
   cpuPercent: z.number().finite().min(0).max(100),
   memoryUsedBytes: nonNeg,
@@ -54,6 +65,7 @@ export const metricsSchema = z.object({
   }),
   uptimeSec: nonNeg,
   collectedAt: z.string().datetime({ offset: true }),
+  extras: telemetryExtrasSchema.optional(),
 });
 export type Metrics = z.infer<typeof metricsSchema>;
 
@@ -79,6 +91,7 @@ export type DeviceInfo = z.infer<typeof deviceInfoSchema>;
 export const capabilitiesSchema = z.object({
   remoteDesktop: z.boolean(),
   files: z.boolean(),
+  unattended: z.boolean().optional(),
 });
 export type Capabilities = z.infer<typeof capabilitiesSchema>;
 

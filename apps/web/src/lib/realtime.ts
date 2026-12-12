@@ -101,6 +101,7 @@ export function useDashboardRealtime(enabled: boolean): LiveState {
               disks: m.disks,
               networkOnline: m.network.online,
               uptimeSec: m.uptimeSec,
+              extras: m.extras ?? null,
             };
             updateDeviceList((d) =>
               d.id === event.d.deviceId

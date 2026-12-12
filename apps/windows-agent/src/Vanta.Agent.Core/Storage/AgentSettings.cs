@@ -22,7 +22,13 @@ public sealed class AgentSettings
     /// <summary>Visible opt-in only via HKCU Run key.</summary>
     public bool StartWithWindows { get; set; }
 
-    public Capabilities ToCapabilities() => new(AllowRemoteDesktop, AllowFiles);
+    /// <summary>When explicitly enabled by the owner, auto-accepts their own incoming sessions while still showing the active-session banner.</summary>
+    public bool AllowUnattendedAccess { get; set; }
+
+    /// <summary>When explicitly enabled by the owner, prevents Windows from entering sleep (display can still dim/turn off).</summary>
+    public bool KeepSystemAwake { get; set; }
+
+    public Capabilities ToCapabilities() => new(AllowRemoteDesktop, AllowFiles, AllowUnattendedAccess);
 }
 
 public sealed class SettingsStore

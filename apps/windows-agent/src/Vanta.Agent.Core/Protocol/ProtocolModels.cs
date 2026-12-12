@@ -42,6 +42,16 @@ public sealed record NetworkMetric(
     List<NetworkInterfaceMetric>? Interfaces
 );
 
+public sealed record TelemetryExtras(
+    double? TemperatureC,
+    int? BatteryPercent,
+    bool? IsCharging,
+    string PowerSource,
+    string? GpuName,
+    int? ProcessCount,
+    string? LocalIp
+);
+
 public sealed record SystemMetrics(
     double CpuPercent,
     long MemoryUsedBytes,
@@ -49,7 +59,8 @@ public sealed record SystemMetrics(
     List<DiskMetric> Disks,
     NetworkMetric Network,
     long UptimeSec,
-    string CollectedAt
+    string CollectedAt,
+    TelemetryExtras? Extras = null
 );
 
 public sealed record DeviceInfo(
@@ -68,7 +79,8 @@ public sealed record DeviceInfo(
 
 public sealed record Capabilities(
     bool RemoteDesktop,
-    bool Files
+    bool Files,
+    bool Unattended = false
 );
 
 public sealed record IceServerConfig(

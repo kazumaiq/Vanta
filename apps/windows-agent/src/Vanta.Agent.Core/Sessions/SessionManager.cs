@@ -51,6 +51,19 @@ public sealed class SessionManager
         if (req.Kind == "files" && !capabilities.Files)
             return new ConsentDecision(false, "capability_disabled");
 
+        if (capabilities.Unattended)
+        {
+            var active = new ActiveSession(
+                req.SessionId,
+                req.Kind,
+                req.RequestedBy.Email,
+                req.IceServers,
+                DateTimeOffset.UtcNow);
+            _active[req.SessionId] = active;
+            SessionStarted?.Invoke(active);
+            return new ConsentDecision(true);
+        }
+
         if (DateTimeOffset.TryParse(req.ExpiresAt, out var expiresAt))
         {
             var remaining = expiresAt - DateTimeOffset.UtcNow;

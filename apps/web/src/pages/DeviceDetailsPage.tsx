@@ -144,6 +144,23 @@ export default function DeviceDetailsPage() {
               ["Processor", device.cpuModel],
               ["CPU Cores", `${device.cpuCores} physical / ${device.cpuLogicalProcessors} logical`],
               ["Installed RAM", formatBytes(device.memoryTotalBytes)],
+              ["GPU", m?.extras?.gpuName ?? "—"],
+              [
+                "Temperature",
+                m?.extras?.temperatureC != null ? `${m.extras.temperatureC.toFixed(1)} °C` : "—",
+              ],
+              [
+                "Battery",
+                m?.extras?.batteryPercent != null
+                  ? `${m.extras.batteryPercent}%${m.extras.isCharging ? " (Charging)" : ""}`
+                  : m?.extras?.powerSource === "ac"
+                    ? "AC Power"
+                    : "—",
+              ],
+              [
+                "Processes / Local IP",
+                `${m?.extras?.processCount ?? "—"} / ${m?.extras?.localIp ?? "—"}`,
+              ],
               ["Agent Version", `v${device.agentVersion}`],
               ["Last Heartbeat", formatRelativeTime(device.lastSeenAt)],
               ["Uptime", m ? formatDuration(m.uptimeSec) : "—"],

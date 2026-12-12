@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Wifi, WifiOff } from "lucide-react";
 import type { MetricsRange } from "@vanta/contracts";
-import { formatBytes, formatDuration, formatPercent, formatRelativeTime } from "@vanta/shared";
+import { formatBytes, formatDuration, formatPercent } from "@vanta/shared";
 import { api } from "../lib/api.ts";
 import { Badge, Card, MetricBar, SparklineChart } from "../components/ui.tsx";
 
@@ -71,46 +71,66 @@ export default function MonitoringPage() {
       {/* Summary KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="p-4">
-          <p className="text-xs text-[#71717a]">CPU Utilization</p>
+          <p className="text-xs text-[#8b8b96]">CPU / Температура</p>
           <p className="mt-1.5 font-mono text-2xl font-semibold">
             {latest ? formatPercent(latest.cpuPercent) : "—"}
           </p>
+          <p className="text-[11px] text-[#a78bfa] font-mono mt-0.5">
+            {latest?.extras?.temperatureC != null
+              ? `${latest.extras.temperatureC.toFixed(1)} °C`
+              : "Сенсор °C недоступен"}
+          </p>
         </Card>
         <Card className="p-4">
-          <p className="text-xs text-[#71717a]">Memory Used</p>
+          <p className="text-xs text-[#8b8b96]">Память RAM</p>
           <p className="mt-1.5 font-mono text-2xl font-semibold">
             {latest ? formatBytes(latest.memoryUsedBytes) : "—"}
           </p>
-          <p className="text-[11px] text-[#71717a]">
-            of {latest ? formatBytes(latest.memoryTotalBytes) : "—"}
+          <p className="text-[11px] text-[#8b8b96]">
+            из {latest ? formatBytes(latest.memoryTotalBytes) : "—"}
+            {latest?.extras?.processCount != null ? ` · ${latest.extras.processCount} проц.` : ""}
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-xs text-[#71717a]">Uptime</p>
+          <p className="text-xs text-[#8b8b96]">Питание / Батарея</p>
           <p className="mt-1.5 font-mono text-2xl font-semibold">
-            {latest ? formatDuration(latest.uptimeSec) : "—"}
+            {latest?.extras?.batteryPercent != null
+              ? `${latest.extras.batteryPercent}%`
+              : latest?.extras?.powerSource === "ac"
+                ? "От сети"
+                : "—"}
           </p>
-          <p className="text-[11px] text-[#71717a]">
-            Last seen {formatRelativeTime(device?.lastSeenAt)}
+          <p className="text-[11px] text-[#8b8b96]">
+            {latest?.extras?.isCharging
+              ? "Заряжается (от сети)"
+              : latest?.extras?.powerSource === "battery"
+                ? "От батареи"
+                : `Аптайм ${latest ? formatDuration(latest.uptimeSec) : "—"}`}
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-xs text-[#71717a]">Network &amp; Agent</p>
-          <div className="mt-2 flex items-center gap-2">
+          <p className="text-xs text-[#8b8b96]">Сеть, GPU и агент</p>
+          <div className="mt-1.5 flex items-center gap-2">
             {latest?.networkOnline ? (
               <Badge tone="online">
                 <Wifi className="h-3 w-3" />
-                Connected
+                Онлайн
               </Badge>
             ) : (
               <Badge tone="neutral">
                 <WifiOff className="h-3 w-3" />
-                Offline
+                Офлайн
               </Badge>
             )}
+            {latest?.extras?.localIp && (
+              <span className="font-mono text-[11px] text-[#a1a1aa]">{latest.extras.localIp}</span>
+            )}
           </div>
-          <p className="mt-1.5 text-[11px] text-[#71717a] font-mono">
-            Agent v{device?.agentVersion ?? "—"}
+          <p
+            className="mt-1.5 text-[11px] text-[#8b8b96] truncate"
+            title={latest?.extras?.gpuName ?? ""}
+          >
+            {latest?.extras?.gpuName ?? `Агент v${device?.agentVersion ?? "—"}`}
           </p>
         </Card>
       </div>

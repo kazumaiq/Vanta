@@ -248,7 +248,8 @@ export class DeviceHub extends DurableObject<RealtimeEnv> {
     }
 
     if (url.pathname === "/internal/status") {
-      return Response.json({ connected: this.getAgentSocket() !== null });
+      const extras = (await this.ctx.storage.get("extras")) ?? null;
+      return Response.json({ connected: this.getAgentSocket() !== null, extras });
     }
 
     if (url.pathname === "/internal/session-request" && request.method === "POST") {
@@ -434,6 +435,9 @@ export class DeviceHub extends DurableObject<RealtimeEnv> {
       case "heartbeat": {
         const m = msg.d;
         const { usedBytes, totalBytes } = computeDiskTotals(m.disks);
+        if (m.extras) {
+          await this.ctx.storage.put("extras", m.extras);
+        }
         await this.env.DB.batch([
           this.env.DB.prepare(
             `INSERT OR REPLACE INTO device_metrics

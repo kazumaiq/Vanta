@@ -84,6 +84,7 @@ public partial class MainWindow : Window, IConsentPrompt
     public void ShutdownAgent()
     {
         _shuttingDown = true;
+        PowerManager.SetKeepAwake(false);
         _cts.Cancel();
         _banner?.Close();
         _rtcHost.Dispose();
@@ -145,6 +146,9 @@ public partial class MainWindow : Window, IConsentPrompt
         AllowDesktopCheck.IsChecked = _settings.AllowRemoteDesktop;
         AllowFilesCheck.IsChecked = _settings.AllowFiles;
         StartWithWindowsCheck.IsChecked = _settings.StartWithWindows;
+        AllowUnattendedCheck.IsChecked = _settings.AllowUnattendedAccess;
+        KeepAwakeCheck.IsChecked = _settings.KeepSystemAwake;
+        PowerManager.SetKeepAwake(_settings.KeepSystemAwake);
         RefreshFoldersList();
         RefreshPairingPanels();
     }
@@ -260,9 +264,12 @@ public partial class MainWindow : Window, IConsentPrompt
         _settings.AllowRemoteDesktop = AllowDesktopCheck.IsChecked == true;
         _settings.AllowFiles = AllowFilesCheck.IsChecked == true;
         _settings.StartWithWindows = StartWithWindowsCheck.IsChecked == true;
+        _settings.AllowUnattendedAccess = AllowUnattendedCheck.IsChecked == true;
+        _settings.KeepSystemAwake = KeepAwakeCheck.IsChecked == true;
         _settingsStore.Save(_settings);
 
         ApplyStartupRegistry(_settings.StartWithWindows);
+        PowerManager.SetKeepAwake(_settings.KeepSystemAwake);
         await _connection.PushCapabilitiesAsync(_settings.ToCapabilities());
     }
 
