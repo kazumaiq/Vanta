@@ -97,12 +97,25 @@ describe("VANTA Workers API", () => {
     });
     expect(replayRes.status).toBe(400);
 
-    // Bob cannot access Alice's device
+    // Bob cannot access Alice's device or open a session/signaling on it
     const { cookie: c2 } = await registerUser("bob@vanta.test", "Bob");
     const bobGet = await SELF.fetch(`https://vanta.test/api/v1/devices/${paired.deviceId}`, {
       headers: { Cookie: c2 },
     });
     expect(bobGet.status).toBe(404);
+
+    const bobSession = await SELF.fetch("https://vanta.test/api/v1/sessions", {
+      method: "POST",
+      headers: { Cookie: c2, "Content-Type": "application/json" },
+      body: JSON.stringify({ deviceId: paired.deviceId, kind: "desktop" }),
+    });
+    expect(bobSession.status).toBe(404);
+
+    const bobDelete = await SELF.fetch(`https://vanta.test/api/v1/devices/${paired.deviceId}`, {
+      method: "DELETE",
+      headers: { Cookie: c2 },
+    });
+    expect(bobDelete.status).toBe(404);
 
     // Logout clears session
     const out = await SELF.fetch("https://vanta.test/api/v1/auth/logout", {

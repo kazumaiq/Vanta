@@ -34,13 +34,7 @@ interface RtcTelemetry {
 }
 
 type Stage =
-  | "idle"
-  | "requesting"
-  | "waiting_consent"
-  | "connecting"
-  | "connected"
-  | "ended"
-  | "error";
+  "idle" | "requesting" | "waiting_consent" | "connecting" | "connected" | "ended" | "error";
 
 export default function RemoteDesktopPage() {
   const { id = "" } = useParams();
@@ -735,13 +729,7 @@ export default function RemoteDesktopPage() {
           ) : (
             <Hand className="h-3.5 w-3.5" />
           )}
-          {touchMode === "trackpad"
-            ? ru
-              ? "Трекпад"
-              : "Trackpad"
-            : ru
-              ? "Касание"
-              : "Direct"}
+          {touchMode === "trackpad" ? (ru ? "Трекпад" : "Trackpad") : ru ? "Касание" : "Direct"}
         </Button>
 
         <Button
@@ -764,7 +752,12 @@ export default function RemoteDesktopPage() {
           {ru ? "Текст" : "Type"}
         </Button>
 
-        <Button variant="secondary" size="sm" className="shrink-0" onClick={() => sendKeyTap("MetaLeft")}>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="shrink-0"
+          onClick={() => sendKeyTap("MetaLeft")}
+        >
           Win
         </Button>
         <Button
@@ -791,13 +784,28 @@ export default function RemoteDesktopPage() {
         >
           Ctrl+V
         </Button>
-        <Button variant="secondary" size="sm" className="shrink-0" onClick={() => sendKeyTap("Enter")}>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="shrink-0"
+          onClick={() => sendKeyTap("Enter")}
+        >
           Enter
         </Button>
-        <Button variant="secondary" size="sm" className="shrink-0" onClick={() => sendKeyTap("Backspace")}>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="shrink-0"
+          onClick={() => sendKeyTap("Backspace")}
+        >
           ⌫
         </Button>
-        <Button variant="secondary" size="sm" className="shrink-0" onClick={() => sendKeyTap("Escape")}>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="shrink-0"
+          onClick={() => sendKeyTap("Escape")}
+        >
           Esc
         </Button>
       </div>
@@ -878,7 +886,9 @@ export default function RemoteDesktopPage() {
             >
               <option value="high">{ru ? "Качество: Высокое (1080p)" : "Quality: High"}</option>
               <option value="auto">{ru ? "Качество: Авто" : "Quality: Auto"}</option>
-              <option value="balanced">{ru ? "Качество: Баланс (720p)" : "Quality: Balanced"}</option>
+              <option value="balanced">
+                {ru ? "Качество: Баланс (720p)" : "Quality: Balanced"}
+              </option>
               <option value="low">{ru ? "Качество: Эконом" : "Quality: Low"}</option>
             </select>
 

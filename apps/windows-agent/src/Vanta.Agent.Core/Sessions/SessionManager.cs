@@ -44,8 +44,16 @@ public sealed class SessionManager
         SessionRequestPayload req,
         Capabilities capabilities,
         IConsentPrompt consentPrompt,
-        CancellationToken ct)
+        CancellationToken ct,
+        string? pairedOwnerEmail = null)
     {
+        // Defense-in-depth: never accept a session requested by a different account email.
+        if (!string.IsNullOrWhiteSpace(pairedOwnerEmail) &&
+            !string.Equals(req.RequestedBy.Email, pairedOwnerEmail, StringComparison.OrdinalIgnoreCase))
+        {
+            return new ConsentDecision(false, "owner_mismatch");
+        }
+
         if (req.Kind == "desktop" && !capabilities.RemoteDesktop)
             return new ConsentDecision(false, "capability_disabled");
         if (req.Kind == "files" && !capabilities.Files)

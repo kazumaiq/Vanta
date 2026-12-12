@@ -287,7 +287,8 @@ public sealed class AgentConnection : IDisposable
                                 req,
                                 _getSettings().ToCapabilities(),
                                 _consentPrompt,
-                                ct);
+                                ct,
+                                _credStore.Load()?.AccountEmail);
                             await SendEnvelopeAsync(ws, "session.response", null, new
                             {
                                 sessionId = req.SessionId,

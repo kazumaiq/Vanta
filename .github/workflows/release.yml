@@ -1,0 +1,41 @@
+name: Release Windows Agent
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (e.g. v1.0.0)
+        required: true
+        default: v1.0.0
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    name: Build & Publish Windows Release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test apps/windows-agent/Vanta.Agent.slnx -c Release
+      - run: node scripts/windows-release.mjs
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: VANTA ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          files: |
+            dist/windows/VANTA-Setup-*-x64.msi
+            dist/windows/VANTA.exe
+            dist/windows/vanta-agent.exe
+            dist/windows/SHA256SUMS.txt

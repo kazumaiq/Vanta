@@ -1,7 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Activity, Check, Copy, FolderOpen, Laptop, Monitor, Plus, RefreshCw } from "lucide-react";
+import {
+  Activity,
+  Check,
+  Copy,
+  Download,
+  FolderOpen,
+  Laptop,
+  Monitor,
+  Plus,
+  RefreshCw,
+} from "lucide-react";
 import type { Device } from "@vanta/contracts";
 import { formatBytes, formatPercent, formatRelativeTime } from "@vanta/shared";
 import { api } from "../lib/api.ts";
@@ -220,6 +230,30 @@ export default function DashboardPage() {
                 >
                   {t.dashboard.newCode}
                 </Button>
+              </div>
+              <div className="pt-3 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-2 text-xs text-[#a1a1aa]">
+                <span>Windows 10 / 11 (x64):</span>
+                <div className="flex items-center gap-2">
+                  <a
+                    href="https://github.com/kazumaiq/Vanta/releases/latest/download/VANTA-Setup-1.0.0-x64.msi"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-violet-300 hover:text-violet-200 font-medium"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    MSI
+                  </a>
+                  <span>·</span>
+                  <a
+                    href="https://github.com/kazumaiq/Vanta/releases/latest/download/VANTA.exe"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-violet-300 hover:text-violet-200 font-medium"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    VANTA.exe
+                  </a>
+                </div>
               </div>
             </>
           ) : null}
