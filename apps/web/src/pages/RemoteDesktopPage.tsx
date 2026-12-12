@@ -4,8 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
   ArrowLeft,
-  ChevronDown,
-  ChevronUp,
   Hand,
   Keyboard,
   Maximize2,
@@ -36,7 +34,13 @@ interface RtcTelemetry {
 }
 
 type Stage =
-  "idle" | "requesting" | "waiting_consent" | "connecting" | "connected" | "ended" | "error";
+  | "idle"
+  | "requesting"
+  | "waiting_consent"
+  | "connecting"
+  | "connected"
+  | "ended"
+  | "error";
 
 export default function RemoteDesktopPage() {
   const { id = "" } = useParams();
@@ -61,6 +65,8 @@ export default function RemoteDesktopPage() {
   const [mobileText, setMobileText] = useState("");
   const [showMobileKeyboard, setShowMobileKeyboard] = useState(false);
   const [cursorPos, setCursorPos] = useState({ x: 0.5, y: 0.5 });
+  const [cursorPressed, setCursorPressed] = useState(false);
+  const [isHoldDragging, setIsHoldDragging] = useState(false);
   const [stats, setStats] = useState<RtcTelemetry>({
     rttMs: null,
     iceSetupMs: null,
@@ -79,15 +85,30 @@ export default function RemoteDesktopPage() {
   const sessionIdRef = useRef<string | null>(null);
   const iceStartRef = useRef<number>(0);
 
-  // Trackpad state refs for zero-lag touch gestures
+  // Gesture state refs for silky mobile trackpad, 2-finger scroll & hold-drag
   const cursorRef = useRef({ x: 0.5, y: 0.5 });
-  const touchStartRef = useRef<{ x: number; y: number; t: number; moved: boolean } | null>(null);
+  const gestureRef = useRef<{
+    fingers: number;
+    lastX: number;
+    lastY: number;
+    startTime: number;
+    moved: boolean;
+    dragging: boolean;
+    longPressTimer: ReturnType<typeof setTimeout> | null;
+    lastScrollAt: number;
+  } | null>(null);
+  const scrollRailYRef = useRef<number | null>(null);
 
   const sendInput = useCallback((msg: InputMessage) => {
     const dc = dcRef.current;
     if (dc && dc.readyState === "open") {
       dc.send(JSON.stringify(msg));
     }
+  }, []);
+
+  const flashClick = useCallback(() => {
+    setCursorPressed(true);
+    setTimeout(() => setCursorPressed(false), 140);
   }, []);
 
   const sendKeyTap = useCallback(
@@ -131,7 +152,6 @@ export default function RemoteDesktopPage() {
     };
   }, [cleanup]);
 
-  // Toggle true fullscreen (CSS viewport immersive + native Fullscreen API when supported)
   const toggleFullscreen = async () => {
     const next = !immersive;
     setImmersive(next);
@@ -145,16 +165,6 @@ export default function RemoteDesktopPage() {
       // iOS Safari uses CSS fixed inset-0 immersive mode automatically.
     }
   };
-
-  useEffect(() => {
-    const onFsChange = () => {
-      if (!document.fullscreenElement && immersive) {
-        // Keep CSS immersive if user didn't explicitly exit, or sync on desktop Esc.
-      }
-    };
-    document.addEventListener("fullscreenchange", onFsChange);
-    return () => document.removeEventListener("fullscreenchange", onFsChange);
-  }, [immersive]);
 
   // Poll real WebRTC stats every second while connected
   useEffect(() => {
@@ -345,71 +355,32 @@ export default function RemoteDesktopPage() {
     }
   };
 
-  const normCoords = (e: React.PointerEvent<HTMLVideoElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
-    const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
+  // --- Desktop mouse events (ignored for touch so native touch handler drives mobile gestures) ---
+  const normMouse = (clientX: number, clientY: number, el: HTMLElement) => {
+    const rect = el.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+    const y = Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)));
     return { x, y };
   };
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLVideoElement>) => {
-    if (stage !== "connected") return;
-    if (e.pointerType === "touch" && touchMode === "trackpad") {
-      touchStartRef.current = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
-      return;
-    }
-    const { x, y } = normCoords(e);
+  const handleMouseDown = (e: React.PointerEvent<HTMLVideoElement>) => {
+    if (stage !== "connected" || e.pointerType === "touch") return;
+    const { x, y } = normMouse(e.clientX, e.clientY, e.currentTarget);
     cursorRef.current = { x, y };
-    setCursorPos({ x, y });
     const btn = (rightClickMode ? 2 : e.button === 2 ? 2 : e.button === 1 ? 1 : 0) as 0 | 1 | 2;
     sendInput({ t: "md", b: btn, x, y });
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLVideoElement>) => {
-    if (stage !== "connected") return;
-    if (e.pointerType === "touch" && touchMode === "trackpad") {
-      const prev = touchStartRef.current;
-      if (!prev) return;
-      const dx = e.clientX - prev.x;
-      const dy = e.clientY - prev.y;
-      if (Math.hypot(dx, dy) > 3) prev.moved = true;
-      prev.x = e.clientX;
-      prev.y = e.clientY;
-
-      const rect = e.currentTarget.getBoundingClientRect();
-      const sens = 1.45;
-      const nx = Math.max(
-        0,
-        Math.min(1, cursorRef.current.x + (dx * sens) / Math.max(200, rect.width)),
-      );
-      const ny = Math.max(
-        0,
-        Math.min(1, cursorRef.current.y + (dy * sens) / Math.max(200, rect.height)),
-      );
-      cursorRef.current = { x: nx, y: ny };
-      setCursorPos({ x: nx, y: ny });
-      sendInput({ t: "mm", x: nx, y: ny });
-      return;
-    }
-    const { x, y } = normCoords(e);
+  const handleMouseMove = (e: React.PointerEvent<HTMLVideoElement>) => {
+    if (stage !== "connected" || e.pointerType === "touch") return;
+    const { x, y } = normMouse(e.clientX, e.clientY, e.currentTarget);
     cursorRef.current = { x, y };
     sendInput({ t: "mm", x, y });
   };
 
-  const handlePointerUp = (e: React.PointerEvent<HTMLVideoElement>) => {
-    if (stage !== "connected") return;
-    if (e.pointerType === "touch" && touchMode === "trackpad") {
-      const start = touchStartRef.current;
-      touchStartRef.current = null;
-      if (start && !start.moved && performance.now() - start.t < 320) {
-        const { x, y } = cursorRef.current;
-        const btn = (rightClickMode ? 2 : 0) as 0 | 1 | 2;
-        sendInput({ t: "md", b: btn, x, y });
-        setTimeout(() => sendInput({ t: "mu", b: btn, x, y }), 30);
-      }
-      return;
-    }
-    const { x, y } = normCoords(e);
+  const handleMouseUp = (e: React.PointerEvent<HTMLVideoElement>) => {
+    if (stage !== "connected" || e.pointerType === "touch") return;
+    const { x, y } = normMouse(e.clientX, e.clientY, e.currentTarget);
     const btn = (rightClickMode ? 2 : e.button === 2 ? 2 : e.button === 1 ? 1 : 0) as 0 | 1 | 2;
     sendInput({ t: "mu", b: btn, x, y });
   };
@@ -417,6 +388,158 @@ export default function RemoteDesktopPage() {
   const handleWheel = (e: React.WheelEvent<HTMLVideoElement>) => {
     if (stage !== "connected") return;
     sendInput({ t: "wh", dx: Math.round(e.deltaX), dy: Math.round(e.deltaY) });
+  };
+
+  // --- Rich mobile touch handler: 1-finger trackpad w/ acceleration, hold-drag, 2-finger smooth scroll & 2-finger right-click ---
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (stage !== "connected") return;
+    const count = e.touches.length;
+    const t0 = e.touches[0]!;
+    const cx = count >= 2 ? (t0.clientX + e.touches[1]!.clientX) / 2 : t0.clientX;
+    const cy = count >= 2 ? (t0.clientY + e.touches[1]!.clientY) / 2 : t0.clientY;
+
+    if (gestureRef.current?.longPressTimer) {
+      clearTimeout(gestureRef.current.longPressTimer);
+    }
+
+    if (touchMode === "direct" && count === 1 && videoRef.current) {
+      const { x, y } = normMouse(t0.clientX, t0.clientY, videoRef.current);
+      cursorRef.current = { x, y };
+      setCursorPos({ x, y });
+      const btn = (rightClickMode ? 2 : 0) as 0 | 1 | 2;
+      sendInput({ t: "md", b: btn, x, y });
+      flashClick();
+      gestureRef.current = {
+        fingers: 1,
+        lastX: cx,
+        lastY: cy,
+        startTime: performance.now(),
+        moved: false,
+        dragging: true,
+        longPressTimer: null,
+        lastScrollAt: 0,
+      };
+      return;
+    }
+
+    let longPressTimer: ReturnType<typeof setTimeout> | null = null;
+    if (count === 1 && touchMode === "trackpad") {
+      longPressTimer = setTimeout(() => {
+        if (gestureRef.current && !gestureRef.current.moved && gestureRef.current.fingers === 1) {
+          gestureRef.current.dragging = true;
+          setIsHoldDragging(true);
+          const { x, y } = cursorRef.current;
+          sendInput({ t: "md", b: 0, x, y });
+        }
+      }, 450);
+    }
+
+    gestureRef.current = {
+      fingers: count,
+      lastX: cx,
+      lastY: cy,
+      startTime: performance.now(),
+      moved: false,
+      dragging: false,
+      longPressTimer,
+      lastScrollAt: 0,
+    };
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (stage !== "connected" || !gestureRef.current) return;
+    const g = gestureRef.current;
+    const count = e.touches.length;
+    const t0 = e.touches[0]!;
+    const cx = count >= 2 ? (t0.clientX + e.touches[1]!.clientX) / 2 : t0.clientX;
+    const cy = count >= 2 ? (t0.clientY + e.touches[1]!.clientY) / 2 : t0.clientY;
+    const dx = cx - g.lastX;
+    const dy = cy - g.lastY;
+    g.lastX = cx;
+    g.lastY = cy;
+
+    if (Math.hypot(dx, dy) > 2.5) {
+      g.moved = true;
+      if (g.longPressTimer) {
+        clearTimeout(g.longPressTimer);
+        g.longPressTimer = null;
+      }
+    }
+
+    // Two-finger smooth scroll
+    if (count >= 2) {
+      g.fingers = 2;
+      const now = performance.now();
+      if (now - g.lastScrollAt >= 28 && Math.abs(dy) > 1.5) {
+        g.lastScrollAt = now;
+        sendInput({ t: "wh", dx: 0, dy: Math.round(-dy * 4.5) });
+      }
+      return;
+    }
+
+    if (touchMode === "direct" && videoRef.current) {
+      const { x, y } = normMouse(t0.clientX, t0.clientY, videoRef.current);
+      cursorRef.current = { x, y };
+      setCursorPos({ x, y });
+      sendInput({ t: "mm", x, y });
+      return;
+    }
+
+    // Trackpad pointer movement with natural speed-based acceleration
+    const rect = videoRef.current?.getBoundingClientRect();
+    const w = Math.max(240, rect?.width ?? 360);
+    const h = Math.max(180, rect?.height ?? 240);
+    const speed = Math.hypot(dx, dy);
+    const accel = speed > 14 ? 2.1 : speed > 6 ? 1.5 : 1.05;
+    const nx = Math.max(0, Math.min(1, cursorRef.current.x + (dx * accel) / w));
+    const ny = Math.max(0, Math.min(1, cursorRef.current.y + (dy * accel) / h));
+    cursorRef.current = { x: nx, y: ny };
+    setCursorPos({ x: nx, y: ny });
+    sendInput({ t: "mm", x: nx, y: ny });
+  };
+
+  const handleTouchEnd = () => {
+    const g = gestureRef.current;
+    if (!g) return;
+    if (g.longPressTimer) clearTimeout(g.longPressTimer);
+    gestureRef.current = null;
+
+    const { x, y } = cursorRef.current;
+    if (g.dragging) {
+      const btn = (touchMode === "direct" && rightClickMode ? 2 : 0) as 0 | 1 | 2;
+      sendInput({ t: "mu", b: btn, x, y });
+      setIsHoldDragging(false);
+      return;
+    }
+
+    const elapsed = performance.now() - g.startTime;
+    if (!g.moved && elapsed < 320) {
+      // 2-finger tap = right click; 1-finger tap = left click (or right click if ПКМ toggle active)
+      const btn = (g.fingers >= 2 || rightClickMode ? 2 : 0) as 0 | 1 | 2;
+      flashClick();
+      sendInput({ t: "md", b: btn, x, y });
+      setTimeout(() => sendInput({ t: "mu", b: btn, x, y }), 35);
+    }
+  };
+
+  // Dedicated one-handed thumb scroll rail
+  const handleRailTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    scrollRailYRef.current = e.touches[0]!.clientY;
+  };
+  const handleRailTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    if (scrollRailYRef.current == null) return;
+    const y = e.touches[0]!.clientY;
+    const dy = y - scrollRailYRef.current;
+    if (Math.abs(dy) >= 4) {
+      scrollRailYRef.current = y;
+      sendInput({ t: "wh", dx: 0, dy: Math.round(dy * 5) });
+    }
+  };
+  const handleRailTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    scrollRailYRef.current = null;
   };
 
   useEffect(() => {
@@ -446,8 +569,8 @@ export default function RemoteDesktopPage() {
       ref={containerRef}
       className={
         immersive
-          ? "fixed inset-0 z-50 bg-black flex flex-col safe-top safe-bottom"
-          : "overflow-hidden rounded-xl border border-[#222229] bg-[#060608]"
+          ? "fixed inset-0 z-50 bg-black flex flex-col safe-top safe-bottom overscroll-none"
+          : "overflow-hidden rounded-xl border border-[#222229] bg-[#060608] overscroll-none"
       }
     >
       {/* Top bar inside fullscreen */}
@@ -497,9 +620,12 @@ export default function RemoteDesktopPage() {
         </div>
       )}
 
-      {/* Video canvas */}
+      {/* Video canvas + gestures */}
       <div
-        className={`relative bg-[#050507] w-full flex items-center justify-center select-none touch-none overflow-auto ${
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        className={`relative bg-[#050507] w-full flex items-center justify-center select-none touch-none overflow-hidden ${
           immersive ? "flex-1 min-h-0" : "aspect-video"
         }`}
       >
@@ -516,21 +642,53 @@ export default function RemoteDesktopPage() {
             playsInline
             muted
             onContextMenu={(e) => e.preventDefault()}
-            onPointerMove={handlePointerMove}
-            onPointerDown={handlePointerDown}
-            onPointerUp={handlePointerUp}
+            onPointerMove={handleMouseMove}
+            onPointerDown={handleMouseDown}
+            onPointerUp={handleMouseUp}
             onWheel={handleWheel}
             className={`w-full h-full object-contain ${stage === "connected" ? "block" : "hidden"}`}
           />
 
-          {/* Trackpad virtual cursor indicator for mobile */}
-          {stage === "connected" && touchMode === "trackpad" && (
+          {/* Crisp Windows-style SVG cursor for mobile touch control */}
+          {stage === "connected" && (
             <div
-              className="pointer-events-none md:hidden absolute h-4 w-4 -ml-2 -mt-2 rounded-full border-2 border-violet-400 bg-violet-500/30 shadow"
-              style={{ left: `${cursorPos.x * 100}%`, top: `${cursorPos.y * 100}%` }}
-            />
+              className="pointer-events-none md:hidden absolute z-20 transition-transform duration-75"
+              style={{
+                left: `${cursorPos.x * 100}%`,
+                top: `${cursorPos.y * 100}%`,
+                transform: cursorPressed ? "scale(0.88)" : "scale(1)",
+              }}
+            >
+              {(cursorPressed || isHoldDragging) && (
+                <span className="absolute -left-2 -top-2 h-5 w-5 rounded-full bg-violet-500/45 border border-violet-300" />
+              )}
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M4 2L19 12.5L12.2 13.7L9.3 20.5L4 2Z"
+                  fill={isHoldDragging ? "#a78bfa" : "#ffffff"}
+                  stroke="#09090b"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
           )}
         </div>
+
+        {/* One-handed thumb scroll rail on the right edge (mobile) */}
+        {stage === "connected" && (
+          <div
+            onTouchStart={handleRailTouchStart}
+            onTouchMove={handleRailTouchMove}
+            onTouchEnd={handleRailTouchEnd}
+            title={ru ? "Полоса прокрутки" : "Scroll rail"}
+            className="md:hidden absolute right-1.5 top-1/2 -translate-y-1/2 z-20 h-36 w-6 rounded-full bg-white/[0.08] border border-white/[0.14] backdrop-blur-sm flex flex-col items-center justify-center gap-1.5 touch-none"
+          >
+            <span className="h-1 w-2.5 rounded-full bg-white/40" />
+            <span className="h-6 w-1 rounded-full bg-violet-400/80" />
+            <span className="h-1 w-2.5 rounded-full bg-white/40" />
+          </div>
+        )}
 
         {stage !== "connected" && (
           <div className="p-6 text-center max-w-md space-y-3">
@@ -541,8 +699,8 @@ export default function RemoteDesktopPage() {
             </p>
             <p className="text-xs text-[#a1a1aa] leading-relaxed">
               {ru
-                ? "Видео передаётся напрямую P2P по WebRTC. Если на ПК включён «Доверенный доступ», экран откроется сразу без окна подтверждения."
-                : "Video streams directly peer-to-peer over WebRTC. Enable Unattended Access in VANTA on your PC for instant connection."}
+                ? "1 палец — курсор и тап (долгое нажатие — перетаскивание), 2 пальца — плавный скролл и ПКМ, полоса справа — скролл одним пальцем."
+                : "1 finger moves & taps (hold to drag), 2 fingers scroll & right-click, right rail scrolls one-handed."}
             </p>
             {(stage === "idle" || stage === "ended" || stage === "error") && (
               <Button variant="primary" onClick={startSession}>
@@ -577,7 +735,13 @@ export default function RemoteDesktopPage() {
           ) : (
             <Hand className="h-3.5 w-3.5" />
           )}
-          {touchMode === "trackpad" ? (ru ? "Трекпад" : "Trackpad") : ru ? "Касание" : "Direct"}
+          {touchMode === "trackpad"
+            ? ru
+              ? "Трекпад"
+              : "Trackpad"
+            : ru
+              ? "Касание"
+              : "Direct"}
         </Button>
 
         <Button
@@ -600,12 +764,7 @@ export default function RemoteDesktopPage() {
           {ru ? "Текст" : "Type"}
         </Button>
 
-        <Button
-          variant="secondary"
-          size="sm"
-          className="shrink-0"
-          onClick={() => sendKeyTap("MetaLeft")}
-        >
+        <Button variant="secondary" size="sm" className="shrink-0" onClick={() => sendKeyTap("MetaLeft")}>
           Win
         </Button>
         <Button
@@ -632,47 +791,14 @@ export default function RemoteDesktopPage() {
         >
           Ctrl+V
         </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="shrink-0"
-          onClick={() => sendKeyTap("Enter")}
-        >
+        <Button variant="secondary" size="sm" className="shrink-0" onClick={() => sendKeyTap("Enter")}>
           Enter
         </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="shrink-0"
-          onClick={() => sendKeyTap("Backspace")}
-        >
+        <Button variant="secondary" size="sm" className="shrink-0" onClick={() => sendKeyTap("Backspace")}>
           ⌫
         </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="shrink-0"
-          onClick={() => sendKeyTap("Escape")}
-        >
+        <Button variant="secondary" size="sm" className="shrink-0" onClick={() => sendKeyTap("Escape")}>
           Esc
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="shrink-0"
-          onClick={() => sendInput({ t: "wh", dx: 0, dy: -240 })}
-          aria-label="Scroll up"
-        >
-          <ChevronUp className="h-3.5 w-3.5" />
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="shrink-0"
-          onClick={() => sendInput({ t: "wh", dx: 0, dy: 240 })}
-          aria-label="Scroll down"
-        >
-          <ChevronDown className="h-3.5 w-3.5" />
         </Button>
       </div>
 
@@ -752,9 +878,7 @@ export default function RemoteDesktopPage() {
             >
               <option value="high">{ru ? "Качество: Высокое (1080p)" : "Quality: High"}</option>
               <option value="auto">{ru ? "Качество: Авто" : "Quality: Auto"}</option>
-              <option value="balanced">
-                {ru ? "Качество: Баланс (720p)" : "Quality: Balanced"}
-              </option>
+              <option value="balanced">{ru ? "Качество: Баланс (720p)" : "Quality: Balanced"}</option>
               <option value="low">{ru ? "Качество: Эконом" : "Quality: Low"}</option>
             </select>
 
