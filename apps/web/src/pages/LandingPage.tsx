@@ -325,7 +325,7 @@ export default function LandingPage() {
               </div>
               <div className="flex flex-wrap gap-3">
                 <a
-                  href="https://github.com/kazumaiq/Vanta/releases/latest/download/VANTA-Setup-1.0.0-x64.msi"
+                  href="https://github.com/kazumaiq/Vanta/releases/download/v1.0.0/VANTA-Setup-1.0.0-x64.msi"
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -337,7 +337,7 @@ export default function LandingPage() {
                   </Button>
                 </a>
                 <a
-                  href="https://github.com/kazumaiq/Vanta/releases/latest/download/VANTA.exe"
+                  href="https://github.com/kazumaiq/Vanta/releases/download/v1.0.0/VANTA.exe"
                   target="_blank"
                   rel="noreferrer"
                 >

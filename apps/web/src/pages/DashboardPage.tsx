@@ -235,7 +235,7 @@ export default function DashboardPage() {
                 <span>Windows 10 / 11 (x64):</span>
                 <div className="flex items-center gap-2">
                   <a
-                    href="https://github.com/kazumaiq/Vanta/releases/latest/download/VANTA-Setup-1.0.0-x64.msi"
+                    href="https://github.com/kazumaiq/Vanta/releases/download/v1.0.0/VANTA-Setup-1.0.0-x64.msi"
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-violet-300 hover:text-violet-200 font-medium"
@@ -245,7 +245,7 @@ export default function DashboardPage() {
                   </a>
                   <span>·</span>
                   <a
-                    href="https://github.com/kazumaiq/Vanta/releases/latest/download/VANTA.exe"
+                    href="https://github.com/kazumaiq/Vanta/releases/download/v1.0.0/VANTA.exe"
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-violet-300 hover:text-violet-200 font-medium"
