@@ -1,0 +1,61 @@
+using System.Text.Json;
+using Vanta.Agent.Core.Protocol;
+
+namespace Vanta.Agent.Core.Storage;
+
+public sealed record ApprovedFolder(string Id, string Name, string Path);
+
+public sealed class AgentSettings
+{
+    public string ServerUrl { get; set; } = "https://vanta.example.com";
+
+    /// <summary>Defaults to false. Must only be toggled by the computer owner in the UI.</summary>
+    public bool AllowRemoteDesktop { get; set; }
+
+    /// <summary>Defaults to false. Must only be toggled by the computer owner in the UI.</summary>
+    public bool AllowFiles { get; set; }
+
+    public List<ApprovedFolder> ApprovedFolders { get; set; } = [];
+
+    /// <summary>Visible opt-in only via HKCU Run key.</summary>
+    public bool StartWithWindows { get; set; }
+
+    public Capabilities ToCapabilities() => new(AllowRemoteDesktop, AllowFiles);
+}
+
+public sealed class SettingsStore
+{
+    private readonly string _filePath;
+
+    public SettingsStore(string dataDir)
+    {
+        Directory.CreateDirectory(dataDir);
+        _filePath = Path.Combine(dataDir, "settings.json");
+    }
+
+    public static string DefaultDataDir() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VANTA");
+
+    public AgentSettings Load()
+    {
+        if (!File.Exists(_filePath)) return new AgentSettings();
+        try
+        {
+            var json = File.ReadAllText(_filePath);
+            return JsonSerializer.Deserialize<AgentSettings>(json, ProtocolConstants.JsonOptions) ?? new AgentSettings();
+        }
+        catch
+        {
+            return new AgentSettings();
+        }
+    }
+
+    public void Save(AgentSettings settings)
+    {
+        var opts = new JsonSerializerOptions(ProtocolConstants.JsonOptions) { WriteIndented = true };
+        var json = JsonSerializer.Serialize(settings, opts);
+        var tmp = _filePath + ".tmp";
+        File.WriteAllText(tmp, json);
+        File.Move(tmp, _filePath, overwrite: true);
+    }
+}

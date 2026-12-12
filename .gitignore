@@ -1,0 +1,51 @@
+# dependencies
+node_modules/
+
+# builds
+dist/
+build/
+*.tsbuildinfo
+.vite/
+apps/web/dist/
+
+# cloudflare local state & secrets
+.wrangler/
+.cloudflare/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+worker-configuration.d.ts.bak
+
+# env
+.env
+.env.*
+!.env.example
+
+# test output
+coverage/
+test-results/
+playwright-report/
+blob-report/
+tests/performance/results/*.json
+!tests/performance/results/.gitkeep
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.binlog
+
+# signing material — never commit
+*.pfx
+*.p12
+*.snk
+*.cer
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+*.log

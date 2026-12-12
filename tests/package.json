@@ -1,0 +1,14 @@
+{
+  "name": "@vanta/tests",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "test:perf": "playwright test --config performance/playwright.config.ts && node performance/api-latency.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.11.0",
+    "@playwright/test": "^1.56.0"
+  }
+}

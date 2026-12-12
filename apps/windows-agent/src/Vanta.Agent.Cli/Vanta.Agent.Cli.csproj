@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>vanta-agent</AssemblyName>
+    <RootNamespace>Vanta.Agent.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Vanta.Agent.Core\Vanta.Agent.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>VANTA</AssemblyName>
+    <RootNamespace>Vanta.Agent.Desktop</RootNamespace>
+    <ApplicationIcon>$(RepoRoot)assets\brand\vanta.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Vanta.Agent.Core\Vanta.Agent.Core.csproj" />
+    <ProjectReference Include="..\Vanta.Agent.RemoteDesktop\Vanta.Agent.RemoteDesktop.csproj" />
+  </ItemGroup>
+</Project>

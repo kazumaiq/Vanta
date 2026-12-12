@@ -1,0 +1,125 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vanta",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+  },
+  "assets": {
+    "directory": "../../apps/web/.cloudflare/output/v1/workers/default/assets",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/ws/*"],
+  },
+  "vars": {
+    "APP_ENV": "development",
+    "STUN_URLS": "stun:stun.cloudflare.com:3478,stun:stun.l.google.com:19302",
+    "TURN_URLS": "",
+    "SESSION_TTL_DAYS": "14",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vanta-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../../database/migrations",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "vanta-transfers",
+    },
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "DEVICE_HUB",
+        "class_name": "DeviceHub",
+      },
+      {
+        "name": "USER_HUB",
+        "class_name": "UserHub",
+      },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["DeviceHub", "UserHub"],
+    },
+  ],
+  "env": {
+    "preview": {
+      "name": "vanta-preview",
+      "vars": {
+        "APP_ENV": "preview",
+        "STUN_URLS": "stun:stun.cloudflare.com:3478",
+        "TURN_URLS": "",
+        "SESSION_TTL_DAYS": "14",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "vanta-db-preview",
+          "database_id": "REPLACE_WITH_PREVIEW_D1_DATABASE_ID",
+          "migrations_dir": "../../database/migrations",
+        },
+      ],
+      "r2_buckets": [
+        {
+          "binding": "FILES",
+          "bucket_name": "vanta-transfers-preview",
+        },
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "DEVICE_HUB",
+            "class_name": "DeviceHub",
+          },
+          {
+            "name": "USER_HUB",
+            "class_name": "UserHub",
+          },
+        ],
+      },
+    },
+    "production": {
+      "name": "vanta-production",
+      "vars": {
+        "APP_ENV": "production",
+        "STUN_URLS": "stun:stun.cloudflare.com:3478",
+        "TURN_URLS": "",
+        "SESSION_TTL_DAYS": "14",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "vanta-db-production",
+          "database_id": "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID",
+          "migrations_dir": "../../database/migrations",
+        },
+      ],
+      "r2_buckets": [
+        {
+          "binding": "FILES",
+          "bucket_name": "vanta-transfers-production",
+        },
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "DEVICE_HUB",
+            "class_name": "DeviceHub",
+          },
+          {
+            "name": "USER_HUB",
+            "class_name": "UserHub",
+          },
+        ],
+      },
+    },
+  },
+}

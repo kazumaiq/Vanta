@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Vanta.Agent.Core/Vanta.Agent.Core.csproj" />
+    <Project Path="src/Vanta.Agent.RemoteDesktop/Vanta.Agent.RemoteDesktop.csproj" />
+    <Project Path="src/Vanta.Agent.Desktop/Vanta.Agent.Desktop.csproj" />
+    <Project Path="src/Vanta.Agent.Cli/Vanta.Agent.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Vanta.Agent.Tests/Vanta.Agent.Tests.csproj" />
+  </Folder>
+</Solution>

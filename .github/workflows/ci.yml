@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web-and-workers:
+    name: Web & Cloudflare Workers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run test:workers
+      - run: npm run build
+
+  windows-agent:
+    name: Windows Agent & Installer (.NET 10)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build apps/windows-agent/Vanta.Agent.slnx -c Release
+      - run: dotnet test apps/windows-agent/Vanta.Agent.slnx -c Release --no-build
+      - name: Build Windows Release & MSI Installer
+        run: node scripts/windows-release.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vanta-windows-release
+          path: |
+            dist/windows/VANTA.exe
+            dist/windows/vanta-agent.exe
+            dist/windows/VANTA-Setup-*.msi
+            dist/windows/SHA256SUMS.txt

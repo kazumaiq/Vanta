@@ -1,0 +1,55 @@
+{
+  "name": "vanta",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VANTA — Remote access and device management platform. Remote access. Without limits.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "workers/*",
+    "apps/web",
+    "tests"
+  ],
+  "scripts": {
+    "dev": "npm run db:migrate:local && npm run dev -w @vanta/web",
+    "build": "npm run build -w @vanta/web",
+    "preview": "npm run preview -w @vanta/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run test:unit && npm run test:workers",
+    "test:unit": "vitest run --project unit --project web",
+    "test:workers": "npm run test -w @vanta/api",
+    "test:e2e": "npm run test:e2e -w @vanta/tests",
+    "test:perf": "npm run test:perf -w @vanta/tests",
+    "db:migrate:local": "wrangler d1 migrations apply vanta-db --local --config workers/api/wrangler.jsonc --persist-to .wrangler/state",
+    "db:migrate:preview": "wrangler d1 migrations apply vanta-db --remote --config workers/api/wrangler.jsonc --env preview",
+    "db:migrate:production": "wrangler d1 migrations apply vanta-db --remote --config workers/api/wrangler.jsonc --env production",
+    "db:seed:local": "wrangler d1 execute vanta-db --local --config workers/api/wrangler.jsonc --persist-to .wrangler/state --file database/seeds/dev.sql",
+    "openapi": "node --experimental-strip-types scripts/generate-openapi.ts",
+    "cf:check": "npm run build && wrangler deploy --dry-run --config apps/web/dist/vanta/wrangler.json",
+    "deploy:preview": "npm run build && wrangler deploy --config apps/web/dist/vanta/wrangler.json --env preview",
+    "deploy:production": "npm run build && wrangler deploy --config apps/web/dist/vanta/wrangler.json --env production",
+    "windows:build": "dotnet build apps/windows-agent/Vanta.Agent.slnx -c Release",
+    "windows:test": "dotnet test apps/windows-agent/Vanta.Agent.slnx -c Release",
+    "windows:release": "node scripts/windows-release.mjs",
+    "icons": "node scripts/generate-icons.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.37.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^9.37.0",
+    "eslint-plugin-react-hooks": "^7.0.0",
+    "globals": "^16.4.0",
+    "prettier": "^3.6.0",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.46.0",
+    "vitest": "~4.1.0",
+    "wrangler": "^4.173.0"
+  }
+}
