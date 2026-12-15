@@ -21,18 +21,18 @@ describe("Web components & pages", () => {
   it("renders VANTA landing page in Russian by default and switches to English", () => {
     wrap(<LandingPage />);
     const h1 = screen.getByRole("heading", { level: 1 });
-    expect(h1).toHaveTextContent(/УДАЛЁННЫЙ ДОСТУП\./i);
-    expect(h1).toHaveTextContent(/БЕЗ ГРАНИЦ\./i);
+    expect(h1).toHaveTextContent(/Ваш ПК\./i);
+    expect(h1).toHaveTextContent(/В любом месте\./i);
 
     const enButtons = screen.getAllByRole("button", { name: "EN" });
     fireEvent.click(enButtons[0]!);
-    expect(h1).toHaveTextContent(/REMOTE ACCESS\./i);
-    expect(h1).toHaveTextContent(/WITHOUT LIMITS\./i);
+    expect(h1).toHaveTextContent(/Your PC\./i);
+    expect(h1).toHaveTextContent(/Anywhere\./i);
 
     // Switch back to Russian default
     const ruButtons = screen.getAllByRole("button", { name: "RU" });
     fireEvent.click(ruButtons[0]!);
-    expect(h1).toHaveTextContent(/УДАЛЁННЫЙ ДОСТУП\./i);
+    expect(h1).toHaveTextContent(/Ваш ПК\./i);
   });
 
   it("renders Google OAuth CTA and email auth forms", () => {

@@ -7,8 +7,10 @@ const rad = Math.PI / 180;
 export function Globe() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
+    if (typeof matchMedia !== "function" || typeof IntersectionObserver === "undefined") return;
     const canvas = ref.current!;
-    const ctx = canvas.getContext("2d")!;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
     const points: number[][] = [];
     land.forEach((row, i) => {
       const lat = (i - 89) * rad,
@@ -25,7 +27,7 @@ export function Globe() {
       visible = false;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     ctx.setTransform(2, 0, 0, 2, 600, 600);
-    function draw() {
+    const draw = () => {
       ctx.clearRect(-300, -300, 600, 600);
       const c = Math.cos(angle),
         s = Math.sin(angle);
@@ -40,7 +42,7 @@ export function Globe() {
         ctx.fillRect(x * 211 - 1, (z * 0.5 - y * 0.866) * 211 - 1, 2, 2);
       }
       ctx.globalAlpha = 1;
-    }
+    };
     function tick(now: number) {
       if (!drag && now - last > 42) {
         angle += 0.0016;
