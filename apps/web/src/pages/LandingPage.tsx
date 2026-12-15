@@ -1,24 +1,24 @@
 import React from "react";
 import { Link } from "react-router";
-import { motion } from "motion/react";
+import { Globe } from "../components/Globe.tsx";
 import {
   ArrowRight,
   Cpu,
   Download,
   FolderLock,
-  Lock,
   Monitor,
   Radio,
   ShieldCheck,
   Smartphone,
 } from "lucide-react";
-import { BrandMark, Button, GoogleMark, LanguageSwitcher } from "../components/ui.tsx";
+import { BrandMark, Button, LanguageSwitcher } from "../components/ui.tsx";
 import { useT } from "../lib/i18n.ts";
 
 const FEATURE_ICONS = [Monitor, FolderLock, Cpu, ShieldCheck, Smartphone, Radio];
 
 export default function LandingPage() {
-  const { t } = useT();
+  const { t, locale } = useT();
+  const ru = locale === "ru";
 
   return (
     <div className="min-h-dvh bg-[#070709] text-[#f4f4f6] flex flex-col">
@@ -30,15 +30,20 @@ export default function LandingPage() {
             <span className="text-sm font-semibold tracking-[0.2em] text-[#f4f4f6]">VANTA</span>
           </Link>
 
+          <nav className="hidden lg:flex gap-8 text-sm text-zinc-300 [&_a:hover]:text-violet-300">
+            <a href="#features">{ru ? "Возможности" : "Features"}</a>
+            <a href="#how">{t.landing.howTitle}</a>
+            <a href="#security">{ru ? "Безопасность" : "Security"}</a>
+          </nav>
           <div className="flex items-center gap-2 sm:gap-3">
             <LanguageSwitcher />
             <Link
               to="/login"
-              className="hidden sm:inline-flex px-3 py-2 text-xs sm:text-sm font-medium text-[#b4b4be] hover:text-[#f4f4f6] transition-colors"
+              className="inline-flex px-3 py-2 text-xs sm:text-sm font-medium text-[#b4b4be] hover:text-[#f4f4f6] transition-colors"
             >
               {t.nav.signIn}
             </Link>
-            <Link to="/register">
+            <Link className="hidden sm:block" to="/register">
               <Button variant="primary" size="sm">
                 {t.nav.getStarted}
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -49,133 +54,48 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* Hero */}
-        <section className="relative overflow-hidden border-b border-white/[0.06] vanta-hero-bg">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-16 pb-20 sm:pt-24 sm:pb-28">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-              {/* Left Copy */}
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, ease: "easeOut" }}
-                className="lg:col-span-6"
-              >
-                <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/25 bg-violet-500/10 px-3.5 py-1 text-xs font-medium text-violet-200 mb-6">
-                  <Lock className="h-3 w-3 text-violet-300" />
-                  <span>{t.landing.badge}</span>
-                </div>
-
-                <h1 className="text-4xl sm:text-5xl xl:text-[3.5rem] font-bold tracking-[-0.03em] leading-[1.06] text-[#f8f8fa]">
-                  {t.landing.heroLine1}
-                  <br />
-                  <span className="bg-gradient-to-r from-[#d4d4dc] via-[#a78bfa] to-[#7c3aed] bg-clip-text text-transparent">
-                    {t.landing.heroLine2}
-                  </span>
-                </h1>
-
-                <p className="mt-6 max-w-xl text-base leading-relaxed text-[#a8a8b3]">
-                  {t.landing.heroDesc}
-                </p>
-
-                <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <Link
-                    to="/register"
-                    className="inline-flex items-center justify-center gap-2.5 h-11 px-5 rounded-xl bg-white text-[#09090b] hover:bg-[#eaeaf0] font-semibold text-sm transition-colors shadow-lg shadow-violet-950/30"
-                  >
-                    <GoogleMark size={17} />
-                    <span>{t.landing.ctaPrimary}</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                  <a href="#windows-agent">
-                    <Button variant="secondary" size="lg">
-                      <Download className="h-4 w-4" />
-                      {t.landing.ctaSecondary}
-                    </Button>
-                  </a>
-                </div>
-              </motion.div>
-
-              {/* Right Product Showcase Frame */}
-              <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.08, ease: "easeOut" }}
-                className="lg:col-span-6"
-              >
-                <div className="relative rounded-2xl border border-white/[0.1] bg-[#0e0e13] shadow-2xl shadow-black/70 overflow-hidden">
-                  {/* Window chrome */}
-                  <div className="h-10 px-4 border-b border-white/[0.06] bg-[#121218] flex items-center justify-between">
-                    <div className="flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#2a2a36]" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#2a2a36]" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#2a2a36]" />
-                    </div>
-                    <span className="font-mono text-[11px] text-[#9a9aa6] truncate">
-                      {t.landing.previewTitle}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      WebRTC
-                    </span>
-                  </div>
-
-                  {/* Mocked visual viewport preview */}
-                  <div className="p-5 space-y-4">
-                    <div className="rounded-xl border border-white/[0.07] bg-gradient-to-br from-[#14141d] via-[#101017] to-[#0a0a0e] p-4">
-                      <div className="flex items-center justify-between gap-2 mb-4">
-                        <div className="flex items-center gap-2">
-                          <BrandMark size={20} />
-                          <div>
-                            <p className="text-xs font-semibold text-[#f4f4f6]">WORKSTATION-01</p>
-                            <p className="text-[11px] text-[#8b8b96]">
-                              Windows 11 Pro · .NET 10 Agent
-                            </p>
-                          </div>
-                        </div>
-                        <span className="rounded-full border border-violet-500/30 bg-violet-500/12 px-2.5 py-0.5 text-[11px] font-medium text-violet-200">
-                          {t.landing.previewLive}
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        {[
-                          { label: t.landing.previewCpu, val: "14.2%", bar: 18 },
-                          { label: t.landing.previewRam, val: "9.4 GB", bar: 42 },
-                          { label: t.landing.previewDisk, val: "61% free", bar: 39 },
-                          { label: t.landing.previewLatency, val: "12 ms", bar: 12 },
-                        ].map((m) => (
-                          <div
-                            key={m.label}
-                            className="rounded-lg bg-[#0b0b0f] border border-white/[0.06] p-2.5"
-                          >
-                            <p className="text-[10px] text-[#8b8b96]">{m.label}</p>
-                            <p className="mt-1 font-mono text-sm font-semibold text-[#f4f4f6]">
-                              {m.val}
-                            </p>
-                            <div className="mt-2 h-1 rounded-full bg-[#1e1e28] overflow-hidden">
-                              <div
-                                className="h-full rounded-full bg-violet-500"
-                                style={{ width: `${m.bar}%` }}
-                              />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between text-[11px] text-[#8b8b96] px-1">
-                      <span>DPAPI + PBKDF2 + TLS 1.3</span>
-                      <span className="font-mono text-[#a78bfa]">60 FPS · VP8 / WebRTC</span>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
+        <section className="orbit-hero overflow-hidden border-b border-white/10">
+          <div className="mx-auto max-w-6xl px-5 sm:px-6 grid lg:grid-cols-2 items-center pt-14 lg:py-8">
+            <div className="relative z-10">
+              <div className="inline-flex items-center gap-2 rounded-full bg-violet-400/10 border border-violet-300/20 px-3 py-1.5 text-xs text-violet-200 mb-6">
+                <ShieldCheck size={16} />
+                {ru ? "Доступ с подтверждением" : "Access with your approval"}
+              </div>
+              <h1>
+                {ru ? "Ваш ПК." : "Your PC."}
+                <br />
+                <span>{ru ? "В любом месте." : "Anywhere."}</span>
+              </h1>
+              <p className="my-7 mx-auto lg:mx-0 max-w-md text-zinc-400 text-lg leading-relaxed">
+                {ru
+                  ? "Управляйте рабочим столом, открывайте файлы и следите за состоянием компьютера прямо из браузера."
+                  : "Control your desktop, open files and monitor your computer directly from your browser."}
+              </p>
+              <div className="flex gap-3 flex-wrap justify-center lg:justify-start text-sm font-semibold">
+                <Link
+                  to="/register"
+                  className="flex items-center justify-center gap-3 rounded-xl bg-violet-600 hover:bg-violet-500 h-12 px-6 shadow-lg shadow-violet-600/25"
+                >
+                  {ru ? "Начать бесплатно" : "Start for free"}
+                  <ArrowRight size={17} />
+                </Link>
+                <a
+                  href="#windows-agent"
+                  className="flex items-center justify-center gap-2 rounded-xl h-12 px-5 bg-white/5 border border-white/15 hover:bg-white/10"
+                >
+                  <Download size={17} />
+                  {t.landing.ctaSecondary}
+                </a>
+              </div>
             </div>
+            <Globe />
           </div>
         </section>
-
         {/* How it works */}
-        <section className="mx-auto max-w-6xl px-4 sm:px-6 py-20 border-b border-white/[0.06]">
+        <section
+          id="how"
+          className="mx-auto max-w-6xl px-4 sm:px-6 py-16 border-b border-white/[0.06]"
+        >
           <div className="max-w-xl mb-10">
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
               {t.landing.howTitle}
@@ -202,7 +122,7 @@ export default function LandingPage() {
         </section>
 
         {/* Features Bento */}
-        <section className="mx-auto max-w-6xl px-4 sm:px-6 py-20">
+        <section id="features" className="mx-auto max-w-6xl px-4 sm:px-6 py-20">
           <div className="max-w-xl mb-12">
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
               {t.landing.featuresTitle}
@@ -248,8 +168,8 @@ export default function LandingPage() {
               </div>
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
                 {t.landing.heroLine1.includes("УДАЛ")
-                  ? "К вашему экрану не сможет попасть никто, кроме вас"
-                  : "Nobody can ever access your screen except you"}
+                  ? "Как VANTA проверяет доступ к экрану"
+                  : "How VANTA checks screen access"}
               </h2>
               <p className="mt-3 text-sm text-[#a1a1aa] leading-relaxed">
                 {t.landing.heroLine1.includes("УДАЛ")

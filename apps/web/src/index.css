@@ -66,3 +66,82 @@
     radial-gradient(ellipse 90% 70% at 15% 15%, rgba(139, 92, 246, 0.2), transparent 60%),
     radial-gradient(ellipse 70% 60% at 85% 90%, rgba(79, 70, 229, 0.14), transparent 60%);
 }
+
+.planet {
+  position: relative;
+  aspect-ratio: 1;
+  width: 112%;
+  margin-left: -5%;
+  isolation: isolate;
+}
+.planet canvas,
+.planet > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.planet canvas {
+  cursor: grab;
+  touch-action: pan-y;
+}
+.planet canvas:active {
+  cursor: grabbing;
+}
+.planet > svg,
+.planet span {
+  pointer-events: none;
+}
+.sphere {
+  position: absolute;
+  inset: 14.8%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 68% 25%, #6236b3, #211449 43%, #090720 72%);
+  box-shadow:
+    inset -8px 12px 25px #b088ff99,
+    inset 0 0 5px 2px #e1caff,
+    0 0 26px #8f59ff99,
+    0 0 110px #6a36ee66;
+}
+.planet span {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 10%;
+  aspect-ratio: 1;
+  border-radius: 28%;
+  background: linear-gradient(145deg, #493876ee, #120c29);
+  border: 1px solid #be9fff99;
+  box-shadow:
+    0 10px 35px #090423,
+    0 0 22px #8551ff77,
+    inset 0 1px 3px #fff4;
+}
+.planet span svg {
+  width: 50%;
+  height: 50%;
+  stroke-width: 1.6;
+}
+.orbit-hero {
+  background: radial-gradient(ellipse at 77% 50%, #23134466, transparent 58%), #08080e;
+}
+.orbit-hero h1 {
+  font-size: clamp(42px, 4.95vw, 68px);
+  letter-spacing: -0.06em;
+  line-height: 1.04;
+  font-weight: 650;
+}
+.orbit-hero h1 span {
+  background: linear-gradient(100deg, #dac5ff, #9762ff);
+  background-clip: text;
+  color: transparent;
+}
+@media (max-width: 1023px) {
+  .planet {
+    width: min(100%, 490px);
+    margin: auto;
+  }
+  .orbit-hero {
+    text-align: center;
+  }
+}

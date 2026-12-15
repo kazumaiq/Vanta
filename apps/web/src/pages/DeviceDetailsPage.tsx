@@ -21,6 +21,7 @@ export default function DeviceDetailsPage() {
     queryKey: ["device", id],
     queryFn: () => api.getDevice(id),
     enabled: Boolean(id),
+    refetchInterval: 15000,
   });
 
   const renameMutation = useMutation({
@@ -58,7 +59,7 @@ export default function DeviceDetailsPage() {
     return <div className="h-64 rounded-xl bg-[#111114] border border-[#222229] animate-pulse" />;
   }
 
-  if (query.isError || !query.data) {
+  if (!query.data) {
     return (
       <Card className="p-8 text-center">
         <p className="text-sm text-[#a1a1aa]">Device not found.</p>
@@ -77,7 +78,7 @@ export default function DeviceDetailsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-3xl border border-violet-300/20 bg-gradient-to-br from-violet-950/70 to-zinc-950 p-6 space-y-6 break-all">
         <div className="space-y-1">
           <Link
             to="/dashboard"
@@ -87,7 +88,7 @@ export default function DeviceDetailsPage() {
             All devices
           </Link>
           <div className="flex items-center gap-3">
-            <h1 className="text-xl font-semibold tracking-tight">{device.name}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight">{device.name}</h1>
             <Badge tone={device.status === "online" ? "online" : "neutral"}>
               {device.status === "online" ? "Online" : "Offline"}
             </Badge>
@@ -98,24 +99,40 @@ export default function DeviceDetailsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link to={`/devices/${device.id}/desktop`}>
-            <Button variant="primary" size="sm">
-              <Monitor className="h-3.5 w-3.5" />
-              Remote Desktop
-            </Button>
-          </Link>
-          <Link to={`/devices/${device.id}/files`}>
-            <Button variant="secondary" size="sm">
-              <FolderOpen className="h-3.5 w-3.5" />
-              Files
-            </Button>
-          </Link>
-          <Link to={`/devices/${device.id}/monitoring`}>
-            <Button variant="secondary" size="sm">
-              <Activity className="h-3.5 w-3.5" />
-              Monitoring
-            </Button>
-          </Link>
+          {[
+            {
+              path: "desktop",
+              label: "Remote Desktop",
+              Icon: Monitor,
+              allowed: device.capabilities.remoteDesktop,
+            },
+            { path: "files", label: "Files", Icon: FolderOpen, allowed: device.capabilities.files },
+            { path: "monitoring", label: "Monitoring", Icon: Activity, allowed: true },
+          ].map(({ path, label, Icon, allowed }) => {
+            const enabled =
+              path === "monitoring" || (allowed && device.status === "online" && !query.isError);
+            const cls = "inline-flex gap-2 items-center px-4 h-11 rounded-xl text-sm font-medium ";
+            return enabled ? (
+              <Link
+                key={path}
+                to={`/devices/${device.id}/${path}`}
+                className={
+                  cls +
+                  (path === "desktop"
+                    ? "bg-violet-600 hover:bg-violet-500"
+                    : "bg-white/10 hover:bg-white/20")
+                }
+              >
+                <Icon size={17} />
+                {label}
+              </Link>
+            ) : (
+              <button disabled key={path} className={cls + "text-zinc-400 bg-white/5"}>
+                <Icon size={17} />
+                {label} · {!allowed ? "Disabled on PC" : query.isError ? "Unavailable" : "Offline"}
+              </button>
+            );
+          })}
           <Button
             variant="ghost"
             size="sm"
@@ -134,6 +151,24 @@ export default function DeviceDetailsPage() {
         </div>
       </div>
 
+      {query.isError && <p role="alert">Refresh failed. Showing the last known status.</p>}
+      {m && (
+        <section aria-label="Last reported metrics" className="grid sm:grid-cols-3 gap-3">
+          {[
+            ["CPU", formatPercent(m.cpuPercent)],
+            ["Memory", formatPercent(memPct)],
+            ["Uptime", formatDuration(m.uptimeSec)],
+          ].map(([label, value]) => (
+            <Card key={label} className="p-5">
+              <div className="text-sm text-violet-300">{label}</div>
+              <div className="mt-2 text-2xl font-semibold tabular-nums">{value}</div>
+              <div className="text-xs mt-2 text-zinc-400">
+                Last heartbeat · {formatRelativeTime(device.lastSeenAt)}
+              </div>
+            </Card>
+          ))}
+        </section>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Card className="p-5 lg:col-span-2 space-y-4">
           <h2 className="text-sm font-semibold">Hardware &amp; System</h2>
