@@ -1,50 +1,91 @@
 import React from "react";
 import { Link } from "react-router";
-import { Globe } from "../components/Globe.tsx";
 import {
   ArrowRight,
+  CheckCircle2,
   Cpu,
   Download,
+  FileCode2,
   FolderLock,
+  Lock,
   Monitor,
   Radio,
   ShieldCheck,
   Smartphone,
+  Sparkles,
+  Wifi,
 } from "lucide-react";
-import { BrandMark, Button, LanguageSwitcher } from "../components/ui.tsx";
+import { Globe } from "../components/Globe.tsx";
+import { BrandMark, Button, GoogleMark, LanguageSwitcher } from "../components/ui.tsx";
 import { useT } from "../lib/i18n.ts";
 
 const FEATURE_ICONS = [Monitor, FolderLock, Cpu, ShieldCheck, Smartphone, Radio];
+
+const MSI_DOWNLOAD_URL =
+  "https://github.com/kazumaiq/Vanta/releases/download/v1.0.0/VANTA-Setup-1.0.0-x64.msi";
+const EXE_DOWNLOAD_URL =
+  "https://github.com/kazumaiq/Vanta/releases/download/v1.0.0/VANTA.exe";
 
 export default function LandingPage() {
   const { t, locale } = useT();
   const ru = locale === "ru";
 
+  const specs = ru
+    ? [
+        { k: "ТРАНСПОРТ", v: "WebRTC P2P + TURN" },
+        { k: "ЗАДЕРЖКА", v: "8–18 мс в LAN / WAN" },
+        { k: "ШИФРОВАНИЕ", v: "DTLS-SRTP + DPAPI" },
+        { k: "ПЛАТФОРМА", v: "Windows 10 / 11 x64" },
+        { k: "ТАРИФ", v: "Бесплатно · Без лимитов" },
+      ]
+    : [
+        { k: "TRANSPORT", v: "WebRTC P2P + TURN" },
+        { k: "LATENCY", v: "8–18 ms LAN / WAN" },
+        { k: "ENCRYPTION", v: "DTLS-SRTP + DPAPI" },
+        { k: "PLATFORM", v: "Windows 10 / 11 x64" },
+        { k: "PRICING", v: "Free · No limits" },
+      ];
+
   return (
-    <div className="min-h-dvh bg-[#070709] text-[#f4f4f6] flex flex-col">
+    <div className="min-h-dvh bg-[#050507] text-[#f5f5f7] flex flex-col">
       {/* Header */}
-      <header className="sticky top-0 z-30 safe-top bg-[#070709]/85 backdrop-blur-md border-b border-white/[0.06]">
-        <div className="mx-auto max-w-6xl h-16 px-4 sm:px-6 flex items-center justify-between gap-3">
-          <Link to="/" className="flex items-center gap-2.5">
+      <header className="sticky top-0 z-40 safe-top bg-[#050507]/80 backdrop-blur-xl border-b border-white/[0.06]">
+        <div className="mx-auto max-w-6xl h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
+          <Link to="/" className="flex items-center gap-2.5 group">
             <BrandMark size={28} />
-            <span className="text-sm font-semibold tracking-[0.2em] text-[#f4f4f6]">VANTA</span>
+            <span className="text-sm font-semibold tracking-[0.22em] text-[#f5f5f7] group-hover:text-white transition-colors">
+              VANTA
+            </span>
           </Link>
 
-          <nav className="hidden lg:flex gap-8 text-sm text-zinc-300 [&_a:hover]:text-violet-300">
-            <a href="#features">{ru ? "Возможности" : "Features"}</a>
-            <a href="#how">{t.landing.howTitle}</a>
-            <a href="#security">{ru ? "Безопасность" : "Security"}</a>
+          <nav
+            aria-label="Landing navigation"
+            className="hidden md:flex items-center gap-7 text-xs font-medium text-[#9a9aa6]"
+          >
+            <a href="#features" className="hover:text-white transition-colors">
+              {ru ? "Возможности" : "Features"}
+            </a>
+            <a href="#how" className="hover:text-white transition-colors">
+              {t.landing.howTitle}
+            </a>
+            <a href="#security" className="hover:text-white transition-colors">
+              {ru ? "Безопасность" : "Security"}
+            </a>
+            <a href="#windows-agent" className="hover:text-white transition-colors">
+              {ru ? "Скачать" : "Download"}
+            </a>
           </nav>
+
           <div className="flex items-center gap-2 sm:gap-3">
             <LanguageSwitcher />
             <Link
               to="/login"
-              className="inline-flex px-3 py-2 text-xs sm:text-sm font-medium text-[#b4b4be] hover:text-[#f4f4f6] transition-colors"
+              className="hidden sm:inline-flex px-3 py-2 text-xs sm:text-sm font-medium text-[#a1a1aa] hover:text-white transition-colors"
             >
               {t.nav.signIn}
             </Link>
-            <Link className="hidden sm:block" to="/register">
-              <Button variant="primary" size="sm">
+            <Link to="/register">
+              <Button variant="primary" size="sm" className="rounded-lg">
                 {t.nav.getStarted}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Button>
@@ -54,66 +95,103 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1">
-        <section className="orbit-hero overflow-hidden border-b border-white/10">
-          <div className="mx-auto max-w-6xl px-5 sm:px-6 grid lg:grid-cols-2 items-center pt-14 lg:py-8">
+        {/* Hero with Interactive 3D Globe */}
+        <section className="relative orbit-hero overflow-hidden border-b border-white/[0.06]">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 vanta-grid-overlay" />
+          <div className="relative mx-auto max-w-6xl px-5 sm:px-6 grid lg:grid-cols-2 items-center pt-14 pb-10 lg:py-12 gap-6">
             <div className="relative z-10">
-              <div className="inline-flex items-center gap-2 rounded-full bg-violet-400/10 border border-violet-300/20 px-3 py-1.5 text-xs text-violet-200 mb-6">
-                <ShieldCheck size={16} />
-                {ru ? "Доступ с подтверждением" : "Access with your approval"}
+              <div className="inline-flex items-center gap-2 rounded-full bg-violet-500/10 border border-violet-400/25 px-3.5 py-1.5 text-xs font-medium text-violet-200 mb-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]">
+                <ShieldCheck size={15} className="text-violet-300" />
+                <span>{ru ? "Доступ с подтверждением" : "Access with your approval"}</span>
               </div>
+
               <h1>
                 {ru ? "Ваш ПК." : "Your PC."}
                 <br />
                 <span>{ru ? "В любом месте." : "Anywhere."}</span>
               </h1>
-              <p className="my-7 mx-auto lg:mx-0 max-w-md text-zinc-400 text-lg leading-relaxed">
+
+              <p className="my-7 mx-auto lg:mx-0 max-w-md text-[#9d9da9] text-base sm:text-lg leading-relaxed">
                 {ru
                   ? "Управляйте рабочим столом, открывайте файлы и следите за состоянием компьютера прямо из браузера."
                   : "Control your desktop, open files and monitor your computer directly from your browser."}
               </p>
+
               <div className="flex gap-3 flex-wrap justify-center lg:justify-start text-sm font-semibold">
                 <Link
                   to="/register"
-                  className="flex items-center justify-center gap-3 rounded-xl bg-violet-600 hover:bg-violet-500 h-12 px-6 shadow-lg shadow-violet-600/25"
+                  className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-white text-[#09090b] hover:bg-[#ececf2] h-12 px-5 transition-all active:scale-[0.985] shadow-[0_1px_0_0_rgba(255,255,255,0.8)_inset,0_12px_32px_-8px_rgba(139,92,246,0.45)]"
                 >
-                  {ru ? "Начать бесплатно" : "Start for free"}
+                  <GoogleMark size={17} />
+                  <span>{ru ? "Начать бесплатно" : "Start for free"}</span>
                   <ArrowRight size={17} />
                 </Link>
-                <a
-                  href="#windows-agent"
-                  className="flex items-center justify-center gap-2 rounded-xl h-12 px-5 bg-white/5 border border-white/15 hover:bg-white/10"
-                >
-                  <Download size={17} />
-                  {t.landing.ctaSecondary}
+                <a href="#windows-agent">
+                  <Button variant="secondary" size="lg" className="h-12 px-5">
+                    <Download size={17} />
+                    {t.landing.ctaSecondary}
+                  </Button>
                 </a>
               </div>
+
+              <div className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-xs text-[#888894]">
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                  {ru ? "Без рекламы и подписок" : "Zero ads & subscriptions"}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Lock className="h-3.5 w-3.5 text-violet-300" />
+                  {ru ? "P2P шифрование DTLS" : "DTLS P2P encryption"}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Smartphone className="h-3.5 w-3.5 text-[#a1a1aa]" />
+                  iPhone · Android · Desktop
+                </span>
+              </div>
             </div>
+
             <Globe />
           </div>
         </section>
+
+        {/* Architectural Spec Strip */}
+        <section className="border-b border-white/[0.06] bg-[#07070b]">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            {specs.map((s) => (
+              <div key={s.k} className="space-y-0.5">
+                <p className="font-mono text-[10px] tracking-[0.16em] text-[#7e7e8a]">{s.k}</p>
+                <p className="text-xs sm:text-[13px] font-medium text-[#e4e4ec]">{s.v}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* How it works */}
         <section
           id="how"
-          className="mx-auto max-w-6xl px-4 sm:px-6 py-16 border-b border-white/[0.06]"
+          className="mx-auto max-w-6xl px-4 sm:px-6 py-20 border-b border-white/[0.06]"
         >
           <div className="max-w-xl mb-10">
-            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-violet-400 mb-2">
+              {ru ? "АЛГОРИТМ ПОДКЛЮЧЕНИЯ" : "WORKFLOW"}
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em]">
               {t.landing.howTitle}
             </h2>
-            <p className="mt-2.5 text-sm text-[#a1a1aa]">{t.landing.howSub}</p>
+            <p className="mt-2.5 text-sm text-[#9a9aa6]">{t.landing.howSub}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {t.landing.steps.map((item) => (
-              <div
-                key={item.step}
-                className="rounded-2xl border border-white/[0.07] bg-gradient-to-b from-[#121218] to-[#0d0d11] p-6"
-              >
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-violet-500/15 border border-violet-500/25 font-mono text-xs font-semibold text-violet-300">
-                  {item.step}
-                </span>
-                <h3 className="mt-4 text-base font-semibold text-[#f4f4f6]">{item.title}</h3>
-                <p className="mt-2 text-xs sm:text-sm leading-relaxed text-[#a1a1aa]">
+              <div key={item.step} className="rounded-2xl vanta-surface-interactive p-6">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/15 border border-violet-400/25 font-mono text-xs font-semibold text-violet-300">
+                    {item.step}
+                  </span>
+                  <span className="h-px flex-1 ml-4 bg-gradient-to-r from-white/[0.08] to-transparent" />
+                </div>
+                <h3 className="mt-5 text-base font-semibold text-[#f5f5f7]">{item.title}</h3>
+                <p className="mt-2 text-xs sm:text-sm leading-relaxed text-[#9a9aa6]">
                   {item.body}
                 </p>
               </div>
@@ -121,30 +199,61 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Features Bento */}
+        {/* Features Asymmetric Bento */}
         <section id="features" className="mx-auto max-w-6xl px-4 sm:px-6 py-20">
           <div className="max-w-xl mb-12">
-            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-violet-400 mb-2">
+              {ru ? "ВОЗМОЖНОСТИ" : "CAPABILITIES"}
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em]">
               {t.landing.featuresTitle}
             </h2>
-            <p className="mt-3 text-sm text-[#a1a1aa] leading-relaxed">{t.landing.featuresSub}</p>
+            <p className="mt-3 text-sm text-[#9a9aa6] leading-relaxed">{t.landing.featuresSub}</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {t.landing.features.map((feat, idx) => {
               const Icon = FEATURE_ICONS[idx] ?? Monitor;
+              const isWide = idx === 0 || idx === 1;
               return (
                 <div
                   key={feat.title}
-                  className="rounded-2xl border border-white/[0.07] bg-[#0e0e13] p-6 hover:border-violet-500/35 hover:bg-[#121219] transition-colors"
+                  className={`rounded-2xl vanta-surface-interactive p-6 flex flex-col justify-between gap-5 ${
+                    isWide ? "lg:col-span-2" : ""
+                  }`}
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/12 border border-violet-500/25 text-violet-300">
-                    <Icon className="h-4 w-4" />
+                  <div>
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/12 border border-violet-400/25 text-violet-300">
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <h3 className="mt-4 text-base font-semibold text-[#f5f5f7]">{feat.title}</h3>
+                    <p className="mt-2 text-xs sm:text-sm leading-relaxed text-[#9a9aa6] max-w-xl">
+                      {feat.desc}
+                    </p>
                   </div>
-                  <h3 className="mt-4 text-sm font-semibold text-[#f4f4f6]">{feat.title}</h3>
-                  <p className="mt-2 text-xs sm:text-sm leading-relaxed text-[#a1a1aa]">
-                    {feat.desc}
-                  </p>
+
+                  {idx === 0 && (
+                    <div className="rounded-xl border border-white/[0.06] bg-[#08080c] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+                      <span className="inline-flex items-center gap-2 text-emerald-300">
+                        <Wifi className="h-3.5 w-3.5" />
+                        DTLS-SRTP Direct P2P
+                      </span>
+                      <span className="text-[#9a9aa6]">VP8 · 16px Aligned · Auto Bitrate</span>
+                      <span className="text-violet-300">60 FPS</span>
+                    </div>
+                  )}
+
+                  {idx === 1 && (
+                    <div className="rounded-xl border border-white/[0.06] bg-[#08080c] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-[#a1a1aa]">
+                      <span className="inline-flex items-center gap-2 text-[#e4e4ec]">
+                        <FileCode2 className="h-3.5 w-3.5 text-violet-300" />
+                        C:\Users\Desktop\Projects
+                      </span>
+                      <span className="text-emerald-300">
+                        {ru ? "Whitelist папок" : "Approved folders only"}
+                      </span>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -154,32 +263,32 @@ export default function LandingPage() {
         {/* Security & Zero-Cross-Access Guarantee */}
         <section
           id="security"
-          className="border-t border-white/[0.06] bg-gradient-to-b from-[#0b0b10] to-[#070709]"
+          className="border-t border-white/[0.06] bg-gradient-to-b from-[#09090e] to-[#050507]"
         >
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-20">
-            <div className="max-w-2xl mb-12">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-20 space-y-10">
+            <div className="max-w-2xl">
               <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300 mb-4">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 <span>
-                  {t.landing.heroLine1.includes("УДАЛ")
+                  {ru
                     ? "Безопасность и полная изоляция устройств"
                     : "Security & Strict Account Isolation"}
                 </span>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
-                {t.landing.heroLine1.includes("УДАЛ")
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em]">
+                {ru
                   ? "Как VANTA проверяет доступ к экрану"
                   : "How VANTA checks screen access"}
               </h2>
-              <p className="mt-3 text-sm text-[#a1a1aa] leading-relaxed">
-                {t.landing.heroLine1.includes("УДАЛ")
+              <p className="mt-3 text-sm text-[#9a9aa6] leading-relaxed">
+                {ru
                   ? "Каждый компьютер привязан исключительно к вашему аккаунту и проверяется сразу на трёх уровнях: в базе данных, на WebSocket-сигналинге и внутри самого Windows-агента."
                   : "Every Windows PC is bound exclusively to your account and verified across three layers: database ownership, WebSocket signaling, and inside the Windows Agent itself."}
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {(t.landing.heroLine1.includes("УДАЛ")
+              {(ru
                 ? [
                     {
                       title: "Тройная проверка владельца",
@@ -219,11 +328,11 @@ export default function LandingPage() {
               ).map((item) => (
                 <div
                   key={item.title}
-                  className="rounded-2xl border border-emerald-500/15 bg-[#0e0e14] p-5"
+                  className="rounded-2xl border border-emerald-500/15 bg-[#0b0b10] p-5 shadow-[inset_0_1px_0_0_rgba(52,211,153,0.06)]"
                 >
                   <ShieldCheck className="h-4 w-4 text-emerald-400 mb-3" />
-                  <h3 className="text-sm font-semibold text-[#f4f4f6]">{item.title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#a1a1aa]">{item.desc}</p>
+                  <h3 className="text-sm font-semibold text-[#f5f5f7]">{item.title}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#9a9aa6]">{item.desc}</p>
                 </div>
               ))}
             </div>
@@ -231,118 +340,107 @@ export default function LandingPage() {
         </section>
 
         {/* Windows Agent Download + Easy Guide */}
-        <section id="windows-agent" className="border-t border-white/[0.06] bg-[#0b0b0f]">
+        <section id="windows-agent" className="border-t border-white/[0.06] bg-[#07070b]">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 py-20 space-y-10">
-            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+            <div className="rounded-2xl vanta-surface p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
               <div className="max-w-xl">
-                <p className="font-mono text-xs uppercase tracking-widest text-violet-400">
-                  {t.landing.agentEyebrow}
-                </p>
-                <h2 className="mt-2 text-2xl sm:text-3xl font-semibold">{t.landing.agentTitle}</h2>
-                <p className="mt-2.5 text-sm text-[#a1a1aa] leading-relaxed">
+                <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-violet-300">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>{t.landing.agentEyebrow} · v1.0.0</span>
+                </div>
+                <h2 className="mt-2.5 text-2xl sm:text-3xl font-semibold tracking-[-0.025em]">
+                  {t.landing.agentTitle}
+                </h2>
+                <p className="mt-2.5 text-sm text-[#9a9aa6] leading-relaxed">
                   {t.landing.agentDesc}
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
-                <a
-                  href="https://github.com/kazumaiq/Vanta/releases/download/v1.0.0/VANTA-Setup-1.0.0-x64.msi"
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                <a href={MSI_DOWNLOAD_URL} target="_blank" rel="noreferrer">
                   <Button variant="primary" size="lg">
                     <Download className="h-4 w-4" />
-                    {t.landing.heroLine1.includes("УДАЛ")
-                      ? "Скачать установщик (.msi)"
-                      : "Download Installer (.msi)"}
+                    {ru ? "Скачать установщик (.msi)" : "Download Installer (.msi)"}
                   </Button>
                 </a>
-                <a
-                  href="https://github.com/kazumaiq/Vanta/releases/download/v1.0.0/VANTA.exe"
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                <a href={EXE_DOWNLOAD_URL} target="_blank" rel="noreferrer">
                   <Button variant="secondary" size="lg">
                     <Download className="h-4 w-4" />
-                    {t.landing.heroLine1.includes("УДАЛ")
-                      ? "Скачать портативный VANTA.exe"
-                      : "Download Portable VANTA.exe"}
+                    {ru ? "Портативный VANTA.exe" : "Portable VANTA.exe"}
                   </Button>
                 </a>
               </div>
             </div>
 
             {/* Easy step-by-step guide */}
-            <div className="rounded-2xl border border-white/[0.08] bg-[#101016] p-6 sm:p-8">
-              <h3 className="text-base font-semibold text-[#f4f4f6] mb-5">
-                {t.landing.heroLine1.includes("УДАЛ")
-                  ? "Как подключить и пользоваться за 2 минуты"
-                  : "Quick Start Guide (2 minutes)"}
+            <div className="rounded-2xl vanta-surface p-6 sm:p-8">
+              <h3 className="text-base font-semibold text-[#f5f5f7] mb-6">
+                {ru ? "Как подключить и пользоваться за 2 минуты" : "Quick Start Guide (2 minutes)"}
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 text-xs sm:text-sm">
-                {(t.landing.heroLine1.includes("УДАЛ")
+                {(ru
                   ? [
                       {
-                        n: "1",
+                        n: "01",
                         t: "Создайте аккаунт",
                         d: "Зарегистрируйтесь на сайте и нажмите «Подключить ПК» — появится одноразовый 8-символьный код.",
                       },
                       {
-                        n: "2",
+                        n: "02",
                         t: "Запустите VANTA на ПК",
                         d: "Установите VANTA-Setup-1.0.0-x64.msi (права админа не нужны) или откройте VANTA.exe и вставьте код.",
                       },
                       {
-                        n: "3",
+                        n: "03",
                         t: "Включите нужные права",
                         d: "Во вкладке «Права доступа и папки» включите экран, файлы, автозапуск и при желании «Доверенный доступ» + Keep Awake.",
                       },
                       {
-                        n: "4",
+                        n: "04",
                         t: "Управляйте с телефона",
                         d: "Откройте сайт на iPhone/Android → «Экран» → «На весь экран». 1 палец — курсор, 2 пальца — скролл и ПКМ.",
                       },
                     ]
                   : [
                       {
-                        n: "1",
+                        n: "01",
                         t: "Create an account",
                         d: "Sign up on this site and click Pair Device to generate a single-use 8-character code.",
                       },
                       {
-                        n: "2",
+                        n: "02",
                         t: "Launch VANTA on Windows",
                         d: "Install VANTA-Setup-1.0.0-x64.msi (no admin needed) or run VANTA.exe and paste the code.",
                       },
                       {
-                        n: "3",
+                        n: "03",
                         t: "Enable permissions",
                         d: "Toggle Remote Desktop, Files, Autostart, and optionally Unattended Access + Keep Awake inside VANTA.",
                       },
                       {
-                        n: "4",
+                        n: "04",
                         t: "Control from anywhere",
                         d: "Open VANTA on iPhone/Android → Desktop → Fullscreen. 1 finger moves cursor, 2 fingers scroll & right-click.",
                       },
                     ]
                 ).map((s) => (
-                  <div key={s.n} className="space-y-1.5">
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-violet-500/15 border border-violet-500/30 font-mono text-xs font-semibold text-violet-300">
+                  <div key={s.n} className="space-y-2">
+                    <span className="inline-flex h-6 px-2 items-center justify-center rounded-md bg-violet-500/15 border border-violet-400/30 font-mono text-[11px] font-semibold text-violet-300">
                       {s.n}
                     </span>
-                    <p className="font-semibold text-[#f4f4f6]">{s.t}</p>
-                    <p className="text-xs leading-relaxed text-[#a1a1aa]">{s.d}</p>
+                    <p className="font-semibold text-[#f5f5f7]">{s.t}</p>
+                    <p className="text-xs leading-relaxed text-[#9a9aa6]">{s.d}</p>
                   </div>
                 ))}
               </div>
-              <p className="mt-5 pt-4 border-t border-white/[0.06] text-xs text-[#8b8b96]">
-                {t.landing.heroLine1.includes("УДАЛ")
+              <p className="mt-6 pt-4 border-t border-white/[0.06] text-xs text-[#7e7e8a]">
+                {ru
                   ? "Все релизы и контрольные суммы SHA-256 доступны на "
                   : "All releases and SHA-256 checksums are published on "}
                 <a
                   href="https://github.com/kazumaiq/Vanta/releases"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-violet-400 hover:text-violet-300 underline"
+                  className="text-violet-300 hover:text-violet-200 underline underline-offset-4"
                 >
                   GitHub Releases
                 </a>
@@ -353,18 +451,18 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-white/[0.06] py-8 safe-bottom bg-[#070709]">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#94949f]">
-          <div className="flex items-center gap-2">
+      <footer className="border-t border-white/[0.06] py-8 safe-bottom bg-[#050507]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#888894]">
+          <div className="flex items-center gap-2.5">
             <BrandMark size={18} />
             <span>{t.landing.footerCopy}</span>
           </div>
           <div className="flex items-center gap-5">
             <LanguageSwitcher />
-            <Link to="/login" className="hover:text-[#e4e4e7]">
+            <Link to="/login" className="hover:text-white transition-colors">
               {t.nav.signIn}
             </Link>
-            <Link to="/register" className="hover:text-[#e4e4e7]">
+            <Link to="/register" className="hover:text-white transition-colors">
               {t.nav.getStarted}
             </Link>
           </div>

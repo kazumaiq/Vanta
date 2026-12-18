@@ -115,11 +115,11 @@ export function Button({
 }: ButtonProps) {
   const variants = {
     primary:
-      "bg-violet-600 text-white hover:bg-violet-500 border border-violet-500/40 shadow-sm disabled:opacity-50",
+      "bg-gradient-to-b from-violet-500 to-violet-600 text-white hover:from-violet-400 hover:to-violet-600 border border-violet-400/35 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.22),0_4px_16px_-4px_rgba(124,58,237,0.55)] disabled:opacity-50",
     secondary:
-      "bg-[#17171c] text-[#f4f4f6] hover:bg-[#1f1f27] border border-[#282832] disabled:opacity-50",
+      "bg-[#14141b] text-[#f4f4f6] hover:bg-[#1b1b25] border border-white/[0.09] hover:border-white/[0.16] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] disabled:opacity-50",
     ghost:
-      "bg-transparent text-[#a1a1aa] hover:text-[#f4f4f6] hover:bg-[#17171c] border border-transparent disabled:opacity-50",
+      "bg-transparent text-[#a1a1aa] hover:text-[#f4f4f6] hover:bg-white/[0.05] border border-transparent disabled:opacity-50",
     danger:
       "bg-red-500/12 text-red-300 hover:bg-red-500/20 border border-red-500/30 disabled:opacity-50",
   };
@@ -132,7 +132,7 @@ export function Button({
   return (
     <button
       {...props}
-      className={`inline-flex items-center justify-center font-medium transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex items-center justify-center font-medium transition-all duration-150 active:scale-[0.985] cursor-pointer disabled:cursor-not-allowed disabled:active:scale-100 ${variants[variant]} ${sizes[size]} ${className}`}
     />
   );
 }
@@ -144,9 +144,7 @@ export function Card({
   children: React.ReactNode;
   className?: string;
 }) {
-  return (
-    <div className={`rounded-xl bg-[#111114] border border-[#222229] ${className}`}>{children}</div>
-  );
+  return <div className={`rounded-2xl vanta-surface ${className}`}>{children}</div>;
 }
 
 export function Badge({
@@ -157,17 +155,22 @@ export function Badge({
   tone?: "neutral" | "online" | "warning" | "danger" | "accent";
 }) {
   const styles = {
-    neutral: "bg-[#1a1a20] text-[#a1a1aa] border-[#292933]",
-    online: "bg-emerald-500/10 text-emerald-400 border-emerald-500/25",
+    neutral: "bg-white/[0.04] text-[#9a9aa6] border-white/[0.08]",
+    online: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
     warning: "bg-amber-500/10 text-amber-300 border-amber-500/25",
     danger: "bg-red-500/10 text-red-300 border-red-500/25",
-    accent: "bg-violet-500/12 text-violet-300 border-violet-500/30",
+    accent: "bg-violet-500/12 text-violet-200 border-violet-500/30",
   };
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${styles[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-wide ${styles[tone]}`}
     >
-      {tone === "online" && <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />}
+      {tone === "online" && (
+        <span className="relative flex h-1.5 w-1.5">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
+          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
+        </span>
+      )}
       {children}
     </span>
   );
@@ -280,14 +283,19 @@ export const MetricBar = memo(function MetricBar({
   percent: number;
 }) {
   const clamped = Math.max(0, Math.min(100, percent));
-  const barColor = clamped >= 90 ? "bg-red-500" : clamped >= 75 ? "bg-amber-400" : "bg-violet-500";
+  const barColor =
+    clamped >= 90
+      ? "bg-gradient-to-r from-red-500 to-rose-400"
+      : clamped >= 75
+        ? "bg-gradient-to-r from-amber-500 to-amber-300"
+        : "bg-gradient-to-r from-violet-600 to-violet-400";
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs">
-        <span className="text-[#a1a1aa]">{label}</span>
-        <span className="font-mono text-[#e4e4e7]">{valueText}</span>
+        <span className="text-[#8e8e9a]">{label}</span>
+        <span className="font-mono tabular-nums text-[#e4e4e7]">{valueText}</span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#1c1c22]">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
         <div
           className={`h-full rounded-full transition-[width] duration-300 ${barColor}`}
           style={{ width: `${clamped}%` }}
